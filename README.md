@@ -38,4 +38,3 @@ Screensaver user, shared link). Real footage only, blacks crushed to pure black 
 (`ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`, H.264 3 Mbps, no audio, 10 min each). Personal,
 at-home use; not redistributed.
 
-| `candle`, `confetti`, `flames`, `sparks` | Mixkit 3458, 99994, 52304, 3463 (Mixkit free license) |
