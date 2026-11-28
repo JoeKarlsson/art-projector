@@ -9,9 +9,10 @@ no internet access.
 | scene | params | what it shows |
 |-------|--------|---------------|
 | `color` | `color=RRGGBB` | solid backdrop |
-| `drift` | `palette=vaporwave\|chinatown\|sunset\|ocean\|ember` or `colors=RRGGBB,RRGGBB,...`, `seconds=` per color | slow loop through colors |
+| `drift` | `palette=vaporwave\|chinatown\|sunset\|ocean\|ember` or `colors=RRGGBB.RRGGBB...`, `seconds=` per color | slow loop through colors |
 | `video` | `asset=<Immich id>&key=<share key>` or `url=` (curl only) | full-screen muted loop |
 | `image` | `asset=&key=` or `url=`, `x= y= w= h=` | a photo fitted into a frame box (default 1400x900, centered) |
+| `shuffle` | (uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried) | plays the loops one after another; also the Roku screensaver |
 | `nowplaying` | `art=`, `title=`, `artist=`, `color=` | album art with track info |
 
 ```bash
@@ -19,7 +20,7 @@ curl -X POST "http://<projector>:8060/launch/dev?scene=drift&palette=vaporwave" 
 curl -X POST "http://<projector>:8060/input?scene=color&color=000000"             # app already open
 ```
 
-ECP answers 404 to a raw `:` or `/` in the query, and Home Assistant's HTTP client decodes
+ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes
 `%3A`/`%2F`, so Home Assistant passes Immich asset ids and the album share key, never URLs.
 
 ## Deploy

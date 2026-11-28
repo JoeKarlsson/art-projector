@@ -1,9 +1,12 @@
 ' Scenes:
 '   color      color=RRGGBB                      solid backdrop (photo shoots)
-'   drift      palette=<name> | colors=RRGGBB,.. slow loop through colors; seconds=<per color>
+'   drift      palette=<name> | colors=RRGGBB.RRGGBB slow loop through colors; seconds=<per color>
 '   video      asset=<immich id> key=<share key> | url=<mp4/hls>  full-screen loop, muted unless mute=0
 '   image      asset= key= | url=  x= y= w= h=   a photo fitted into a frame box (default 1400x900, centered)
 '   nowplaying art=<url> title= artist= color=   album art with track info
+'   shuffle    plays the saved playlist one loop after another (also the Roku screensaver)
+' Any command may carry key= and playlist=<id>.<id>; the app saves them for shuffle.
+' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
 
 sub init()
@@ -17,6 +20,8 @@ sub init()
     m.frame = m.top.findNode("frame")
     ' Immich server serving the loops.
     m.immichBaseUrl = "http://<lan-host>:2283/api/assets/"
+    m.video.observeField("state", "onVideoState")
+    m.shuffleIds = invalid
 
     m.palettes = {
         vaporwave: ["FF71CE", "B967FF", "01CDFE", "05FFA1", "B967FF"],
@@ -38,6 +43,7 @@ end function
 sub onCommand()
     cmd = m.top.command
     if cmd = invalid or cmd.scene = invalid then return
+    rememberPlaylist(cmd)
     scene = LCase(cmd.scene)
     if scene = "color" then
         showColor(cmd)
@@ -49,6 +55,8 @@ sub onCommand()
         showImage(cmd)
     else if scene = "nowplaying" then
         showNowPlaying(cmd)
+    else if scene = "shuffle" then
+        showShuffle()
     else
         print "art-projector: unknown scene "; scene
     end if
@@ -60,6 +68,7 @@ sub resetScene()
     m.video.visible = false
     m.nowPlaying.visible = false
     m.frame.visible = false
+    m.shuffleIds = invalid
 end sub
 
 ' Home Assistant's HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or /
@@ -89,7 +98,7 @@ sub showDrift(cmd as Object)
     resetScene()
     colors = invalid
     if cmd.colors <> invalid then
-        colors = cmd.colors.Split(",")
+        colors = cmd.colors.Split(".")
     else if cmd.palette <> invalid then
         colors = m.palettes.Lookup(LCase(cmd.palette))
     end if
@@ -119,14 +128,55 @@ sub showVideo(cmd as Object)
         return
     end if
     resetScene()
+    playUrl(url, true, cmd.mute <> "0")
+end sub
+
+sub playUrl(url as String, loop as Boolean, mute as Boolean)
     m.background.color = "0x000000FF"
     content = CreateObject("roSGNode", "ContentNode")
     content.url = url
     if LCase(url).Instr(".m3u8") >= 0 then content.streamFormat = "hls" else content.streamFormat = "mp4"
     m.video.content = content
-    m.video.mute = (cmd.mute <> "0")
+    m.video.loop = loop
+    m.video.mute = mute
     m.video.visible = true
     m.video.control = "play"
+end sub
+
+sub rememberPlaylist(cmd as Object)
+    if cmd.key = invalid and cmd.playlist = invalid then return
+    saved = CreateObject("roRegistrySection", "art-projector")
+    if cmd.key <> invalid then saved.Write("key", cmd.key)
+    if cmd.playlist <> invalid then saved.Write("playlist", cmd.playlist)
+    saved.Flush()
+end sub
+
+sub showShuffle()
+    saved = CreateObject("roRegistrySection", "art-projector")
+    if not saved.Exists("key") or not saved.Exists("playlist") then
+        print "art-projector: no saved playlist yet; Home Assistant sends one with any scene"
+        showDrift({ palette: "ocean" })
+        return
+    end if
+    resetScene()
+    m.shuffleKey = saved.Read("key")
+    m.shuffleIds = saved.Read("playlist").Split(".")
+    m.shuffleLast = ""
+    playNextInShuffle()
+end sub
+
+sub playNextInShuffle()
+    count = m.shuffleIds.Count()
+    asset = m.shuffleIds[Rnd(count) - 1]
+    if count > 1 and asset = m.shuffleLast then asset = m.shuffleIds[Rnd(count) - 1]
+    m.shuffleLast = asset
+    playUrl(m.immichBaseUrl + asset + "/video/playback?key=" + m.shuffleKey, false, true)
+end sub
+
+sub onVideoState()
+    if m.shuffleIds = invalid then return
+    state = m.video.state
+    if state = "finished" or state = "error" then playNextInShuffle()
 end sub
 
 sub showImage(cmd as Object)

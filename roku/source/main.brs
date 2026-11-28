@@ -2,6 +2,15 @@
 ' Launch params (POST /launch/dev?scene=...) pick the first scene; while the app
 ' is open, POST /input?scene=... switches scenes without relaunching.
 sub Main(launchArgs as Dynamic)
+    runScene(launchArgs)
+end sub
+
+' Roku calls this when it picks Art Projector as the screensaver.
+sub RunScreenSaver()
+    runScene({ scene: "shuffle" })
+end sub
+
+sub runScene(launchArgs as Object)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
