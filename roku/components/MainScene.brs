@@ -1,7 +1,8 @@
 ' Scenes:
 '   color      color=RRGGBB                      solid backdrop (photo shoots)
 '   drift      palette=<name> | colors=RRGGBB,.. slow loop through colors; seconds=<per color>
-'   video      name=<loop> | url=<http mp4/hls>  full-screen loop, muted unless mute=0
+'   video      asset=<immich id> key=<share key> | url=<mp4/hls>  full-screen loop, muted unless mute=0
+'   image      asset= key= | url=  x= y= w= h=   a photo fitted into a frame box (default 1400x900, centered)
 '   nowplaying art=<url> title= artist= color=   album art with track info
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
 
@@ -13,7 +14,9 @@ sub init()
     m.driftColors = m.top.findNode("driftColors")
     m.top.findNode("title").font = makeFont(64)
     m.top.findNode("artist").font = makeFont(44)
-    m.loopBaseUrl = "http://<lan-host>:8123/local/art-projector/"
+    m.frame = m.top.findNode("frame")
+    ' Immich server serving the loops.
+    m.immichBaseUrl = "http://<lan-host>:2283/api/assets/"
 
     m.palettes = {
         vaporwave: ["FF71CE", "B967FF", "01CDFE", "05FFA1", "B967FF"],
@@ -42,6 +45,8 @@ sub onCommand()
         showDrift(cmd)
     else if scene = "video" then
         showVideo(cmd)
+    else if scene = "image" then
+        showImage(cmd)
     else if scene = "nowplaying" then
         showNowPlaying(cmd)
     else
@@ -54,7 +59,21 @@ sub resetScene()
     m.video.control = "stop"
     m.video.visible = false
     m.nowPlaying.visible = false
+    m.frame.visible = false
 end sub
+
+' Home Assistant's HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or /
+' in a query, so Home Assistant sends Immich ids and a share key; url= only works from curl.
+function mediaUrl(cmd as Object, immichPath as String) as Dynamic
+    if cmd.url <> invalid then return cmd.url
+    if cmd.asset = invalid or cmd.key = invalid then return invalid
+    return m.immichBaseUrl + cmd.asset + immichPath + "key=" + cmd.key
+end function
+
+function intOr(value as Dynamic, fallback as Integer) as Integer
+    if value = invalid or value.ToInt() <= 0 then return fallback
+    return value.ToInt()
+end function
 
 function hexColor(value as Dynamic, fallback as String) as String
     if value = invalid or Len(value) <> 6 then value = fallback
@@ -94,13 +113,9 @@ sub showDrift(cmd as Object)
 end sub
 
 sub showVideo(cmd as Object)
-    ' name= picks a loop from Home Assistant's www/art-projector folder. Home Assistant's
-    ' HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or / in a query,
-    ' so a full url= only works when sent with curl.
-    url = cmd.url
-    if url = invalid and cmd.name <> invalid then url = m.loopBaseUrl + cmd.name + ".mp4"
+    url = mediaUrl(cmd, "/video/playback?")
     if url = invalid then
-        print "art-projector: video scene needs name or url"
+        print "art-projector: video scene needs asset and key, or url"
         return
     end if
     resetScene()
@@ -112,6 +127,23 @@ sub showVideo(cmd as Object)
     m.video.mute = (cmd.mute <> "0")
     m.video.visible = true
     m.video.control = "play"
+end sub
+
+sub showImage(cmd as Object)
+    url = mediaUrl(cmd, "/thumbnail?size=preview&")
+    if url = invalid then
+        print "art-projector: image scene needs asset and key, or url"
+        return
+    end if
+    resetScene()
+    m.background.color = "0x000000FF"
+    w = intOr(cmd.w, 1400)
+    h = intOr(cmd.h, 900)
+    m.frame.width = w
+    m.frame.height = h
+    m.frame.translation = [intOr(cmd.x, (1920 - w) / 2), intOr(cmd.y, (1080 - h) / 2)]
+    m.frame.uri = url
+    m.frame.visible = true
 end sub
 
 sub showNowPlaying(cmd as Object)
