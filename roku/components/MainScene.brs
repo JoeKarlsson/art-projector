@@ -1,0 +1,129 @@
+' Scenes:
+'   color      color=RRGGBB                      solid backdrop (photo shoots)
+'   drift      palette=<name> | colors=RRGGBB,.. slow loop through colors; seconds=<per color>
+'   video      name=<loop> | url=<http mp4/hls>  full-screen loop, muted unless mute=0
+'   nowplaying art=<url> title= artist= color=   album art with track info
+' Unknown or missing scene keeps the current one, so stray launch args are harmless.
+
+sub init()
+    m.background = m.top.findNode("background")
+    m.video = m.top.findNode("video")
+    m.nowPlaying = m.top.findNode("nowPlaying")
+    m.drift = m.top.findNode("drift")
+    m.driftColors = m.top.findNode("driftColors")
+    m.top.findNode("title").font = makeFont(64)
+    m.top.findNode("artist").font = makeFont(44)
+    m.loopBaseUrl = "http://<lan-host>:8123/local/art-projector/"
+
+    m.palettes = {
+        vaporwave: ["FF71CE", "B967FF", "01CDFE", "05FFA1", "B967FF"],
+        chinatown: ["8B0000", "C41E3A", "FF8C00", "FFD700", "C41E3A"],
+        sunset: ["2B1055", "7597DE", "FF6F61", "FFB347", "7597DE"],
+        ocean: ["001F3F", "0074D9", "39CCCC", "0B486B", "0074D9"],
+        ember: ["1A0000", "5C0A00", "B22222", "FF4500", "5C0A00"]
+    }
+    showDrift({ palette: "vaporwave" })
+end sub
+
+function makeFont(size as Integer) as Object
+    font = CreateObject("roSGNode", "Font")
+    font.uri = "font:SansSerifBold"
+    font.size = size
+    return font
+end function
+
+sub onCommand()
+    cmd = m.top.command
+    if cmd = invalid or cmd.scene = invalid then return
+    scene = LCase(cmd.scene)
+    if scene = "color" then
+        showColor(cmd)
+    else if scene = "drift" then
+        showDrift(cmd)
+    else if scene = "video" then
+        showVideo(cmd)
+    else if scene = "nowplaying" then
+        showNowPlaying(cmd)
+    else
+        print "art-projector: unknown scene "; scene
+    end if
+end sub
+
+sub resetScene()
+    m.drift.control = "stop"
+    m.video.control = "stop"
+    m.video.visible = false
+    m.nowPlaying.visible = false
+end sub
+
+function hexColor(value as Dynamic, fallback as String) as String
+    if value = invalid or Len(value) <> 6 then value = fallback
+    return "0x" + UCase(value) + "FF"
+end function
+
+sub showColor(cmd as Object)
+    resetScene()
+    m.background.color = hexColor(cmd.color, "000000")
+end sub
+
+sub showDrift(cmd as Object)
+    resetScene()
+    colors = invalid
+    if cmd.colors <> invalid then
+        colors = cmd.colors.Split(",")
+    else if cmd.palette <> invalid then
+        colors = m.palettes.Lookup(LCase(cmd.palette))
+    end if
+    if colors = invalid or colors.Count() < 2 then colors = m.palettes.vaporwave
+
+    secondsPerColor = 20
+    if cmd.seconds <> invalid and cmd.seconds.ToInt() > 0 then secondsPerColor = cmd.seconds.ToInt()
+
+    keyValues = []
+    keys = []
+    total = colors.Count()
+    for i = 0 to total
+        keys.Push(i / total)
+        keyValues.Push(Val(Mid(hexColor(colors[i mod total], "000000"), 3), 16))
+    end for
+    m.driftColors.key = keys
+    m.driftColors.keyValue = keyValues
+    m.drift.duration = secondsPerColor * total
+    m.background.color = keyValues[0]
+    m.drift.control = "start"
+end sub
+
+sub showVideo(cmd as Object)
+    ' name= picks a loop from Home Assistant's www/art-projector folder. Home Assistant's
+    ' HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or / in a query,
+    ' so a full url= only works when sent with curl.
+    url = cmd.url
+    if url = invalid and cmd.name <> invalid then url = m.loopBaseUrl + cmd.name + ".mp4"
+    if url = invalid then
+        print "art-projector: video scene needs name or url"
+        return
+    end if
+    resetScene()
+    m.background.color = "0x000000FF"
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    if LCase(url).Instr(".m3u8") >= 0 then content.streamFormat = "hls" else content.streamFormat = "mp4"
+    m.video.content = content
+    m.video.mute = (cmd.mute <> "0")
+    m.video.visible = true
+    m.video.control = "play"
+end sub
+
+sub showNowPlaying(cmd as Object)
+    resetScene()
+    m.background.color = hexColor(cmd.color, "101018")
+    m.top.findNode("art").uri = valueOr(cmd.art, "")
+    m.top.findNode("title").text = valueOr(cmd.title, "")
+    m.top.findNode("artist").text = valueOr(cmd.artist, "")
+    m.nowPlaying.visible = true
+end sub
+
+function valueOr(value as Dynamic, fallback as String) as String
+    if value = invalid then return fallback
+    return value
+end function

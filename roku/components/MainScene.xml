@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <interface>
+    <field id="command" type="assocarray" onChange="onCommand" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Video id="video" width="1920" height="1080" visible="false" enableUI="false" loop="true" />
+    <Group id="nowPlaying" visible="false">
+      <Poster id="art" translation="[160,190]" width="700" height="700" loadDisplayMode="scaleToFit" />
+      <Label id="title" translation="[960,420]" width="820" height="160" wrap="true" maxLines="2" color="0xFFFFFFFF" />
+      <Label id="artist" translation="[960,590]" width="820" height="80" color="0xFFFFFFB0" />
+    </Group>
+    <Animation id="drift" repeat="true" easeFunction="linear">
+      <ColorFieldInterpolator id="driftColors" fieldToInterp="background.color" />
+    </Animation>
+  </children>
+</component>
