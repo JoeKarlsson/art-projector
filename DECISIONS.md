@@ -6,3 +6,7 @@
   Frame-filling clips (the Sun, flames) fail this test.
 - **2026-11-28, Joe: real footage only** (no AI-generated video, ever), sourced with yt-dlp or
   free stock; YouTube is fine.
+- **2026-11-28, Joe: the loop set.** Keep betta, moon jellies, confetti, and add goldfish,
+  goldfish 2, blue betta, lionfish and koi school (review page round 1). Not picked, so removed:
+  candle, sparks, rising smoke, flames; comb jelly and incense smoke not added.
+- **2026-11-28, Joe: the app is also the Roku screensaver** (loops on idle, offline).
