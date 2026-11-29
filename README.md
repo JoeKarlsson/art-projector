@@ -46,6 +46,6 @@ ROKU_HOST=<projector> ROKU_DEV_PASSWORD=<pw> ./deploy.sh
 
 Loops are served by Immich (album "Art Projector",
 Screensaver user, shared link). Real footage only, blacks crushed to pure black so only the animals light up the wall
-(`ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`, H.264 3-4 Mbps, no audio, 10 min each; short shots are crossfade loops repeated to 10 min, recipe in `.mockups/liquid/make.py`). Personal,
+(`ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`, H.264 3-4 Mbps, no audio, 10 min each; short shots are crossfade loops repeated to 10 min: trim the shot, `xfade` its last seconds into its start, then `-stream_loop`). Personal,
 at-home use; not redistributed.
 
