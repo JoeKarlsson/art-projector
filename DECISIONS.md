@@ -12,3 +12,7 @@
 - **2026-11-28, Joe: the app is also the Roku screensaver** (loops on idle, offline).
 - **2026-11-29, Joe: app icon B,** the two bettas nose to nose from the blue-betta loop, on black
   with a thin "ART PROJECTOR" title (picked over red betta, moon jellies and goldfish).
+- **2026-11-29, Joe: four more loops ("lgtm" to my pick from 12 candidates):** orange ink plume,
+  lightning storm, embers, paint swirl. Paint swirl fills the frame, an accepted exception to
+  "floats in black". Not added: the other ink shots (touch an edge), both northern lights (sky
+  not black), red smoke, and the colored particles and neon waves (computer-made, not filmed).
