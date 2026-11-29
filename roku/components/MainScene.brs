@@ -31,7 +31,6 @@ sub init()
         ocean: ["001F3F", "0074D9", "39CCCC", "0B486B", "0074D9"],
         ember: ["1A0000", "5C0A00", "B22222", "FF4500", "5C0A00"]
     }
-    showDrift({ palette: "vaporwave" })
     m.top.setFocus(true)
 end sub
 

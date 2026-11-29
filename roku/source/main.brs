@@ -2,6 +2,8 @@
 ' Launch params (POST /launch/dev?scene=...) pick the first scene; while the app
 ' is open, POST /input?scene=... switches scenes without relaunching.
 sub Main(launchArgs as Dynamic)
+    ' Opened from the Roku Home screen (no scene): play the loops.
+    if launchArgs.scene = invalid then launchArgs.scene = "shuffle"
     runScene(launchArgs)
 end sub
 
