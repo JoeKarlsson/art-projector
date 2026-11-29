@@ -23,6 +23,17 @@ curl -X POST "http://<projector>:8060/input?scene=color&color=000000"           
 ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes
 `%3A`/`%2F`, so Home Assistant passes Immich asset ids and the album share key, never URLs.
 
+## Remote
+
+| Button | Does |
+|---|---|
+| Right or >> | next loop in the saved playlist (starts the loops from any scene) |
+| Left or << | previous loop |
+| OK or Play/Pause | pause or resume the loop (or the color drift) |
+| Back | leave the app |
+
+When a loop you stepped to ends, shuffle carries on from there.
+
 ## Deploy
 
 Developer mode on (remote: Home x3, Up x2, Right, Left, Right, Left, Right), then:

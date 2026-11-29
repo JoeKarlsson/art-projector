@@ -8,6 +8,7 @@
 ' Any command may carry key= and playlist=<id>.<id>; the app saves them for shuffle.
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
+' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses.
 
 sub init()
     m.background = m.top.findNode("background")
@@ -31,7 +32,38 @@ sub init()
         ember: ["1A0000", "5C0A00", "B22222", "FF4500", "5C0A00"]
     }
     showDrift({ palette: "vaporwave" })
+    m.top.setFocus(true)
 end sub
+
+function onKeyEvent(key as String, press as Boolean) as Boolean
+    if not press then return false
+    if key = "right" or key = "fastforward" then return stepLoop(1)
+    if key = "left" or key = "rewind" then return stepLoop(-1)
+    if key = "OK" or key = "play" then return togglePause()
+    return false
+end function
+
+' Steps from any scene into the saved loops; shuffle carries on when the loop ends.
+function stepLoop(direction as Integer) as Boolean
+    if m.shuffleIds = invalid then
+        showShuffle()
+        return true
+    end if
+    count = m.shuffleIds.Count()
+    playLoopAt((m.shuffleIndex + direction + count) mod count)
+    return true
+end function
+
+function togglePause() as Boolean
+    if m.video.visible then
+        if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
+    else if m.drift.state = "running" then
+        m.drift.control = "pause"
+    else if m.drift.state = "paused" then
+        m.drift.control = "resume"
+    end if
+    return true
+end function
 
 function makeFont(size as Integer) as Object
     font = CreateObject("roSGNode", "Font")
@@ -161,16 +193,20 @@ sub showShuffle()
     resetScene()
     m.shuffleKey = saved.Read("key")
     m.shuffleIds = saved.Read("playlist").Split(".")
-    m.shuffleLast = ""
+    m.shuffleIndex = -1
     playNextInShuffle()
 end sub
 
 sub playNextInShuffle()
     count = m.shuffleIds.Count()
-    asset = m.shuffleIds[Rnd(count) - 1]
-    if count > 1 and asset = m.shuffleLast then asset = m.shuffleIds[Rnd(count) - 1]
-    m.shuffleLast = asset
-    playUrl(m.immichBaseUrl + asset + "/video/playback?key=" + m.shuffleKey, false, true)
+    index = Rnd(count) - 1
+    if count > 1 and index = m.shuffleIndex then index = Rnd(count) - 1
+    playLoopAt(index)
+end sub
+
+sub playLoopAt(index as Integer)
+    m.shuffleIndex = index
+    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, false, true)
 end sub
 
 sub onVideoState()
