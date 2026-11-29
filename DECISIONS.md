@@ -10,3 +10,5 @@
   goldfish 2, blue betta, lionfish and koi school (review page round 1). Not picked, so removed:
   candle, sparks, rising smoke, flames; comb jelly and incense smoke not added.
 - **2026-11-28, Joe: the app is also the Roku screensaver** (loops on idle, offline).
+- **2026-11-29, Joe: app icon B,** the two bettas nose to nose from the blue-betta loop, on black
+  with a thin "ART PROJECTOR" title (picked over red betta, moon jellies and goldfish).
