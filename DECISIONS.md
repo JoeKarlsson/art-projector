@@ -22,3 +22,5 @@
 - **2026-11-30, Joe: options panel A** (side panel like Roku's Settings, big type), opened with Down
   (Roku keeps the star key): Loop by name, Start with (random or last), Brightness, Size, Auto-rotate,
   Rotate every. Picked over a compact card at the bottom left.
+- **2026-11-30, Joe: loops change with a fade through black, 1 s out and 1 s in (B)**, over a hard cut, a
+  0.5 s fade and a slow 2 s fade.
