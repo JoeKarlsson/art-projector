@@ -12,7 +12,7 @@ no internet access.
 | `drift` | `palette=vaporwave\|chinatown\|sunset\|ocean\|ember` or `colors=RRGGBB.RRGGBB...`, `seconds=` per color | slow loop through colors |
 | `video` | `asset=<Immich id>&key=<share key>` or `url=` (curl only) | full-screen muted loop |
 | `image` | `asset=&key=` or `url=`, `x= y= w= h=` | a photo fitted into a frame box (default 1400x900, centered) |
-| `shuffle` | (uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried) | plays the loops one after another; also the Roku screensaver |
+| `shuffle` | (uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried) | a random loop, repeated until you pick another (auto-rotate moves on when it ends); also the Roku screensaver |
 | `nowplaying` | `art=`, `title=`, `artist=`, `color=` | album art with track info |
 
 ```bash
@@ -27,12 +27,13 @@ ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home 
 
 | Button | Does |
 |---|---|
-| Right or >> | next loop in the saved playlist (starts the loops from any scene) |
+| Right or >> | next loop in the saved playlist, which then repeats (starts the loops from any scene) |
 | Left or << | previous loop |
 | OK or Play/Pause | pause or resume the loop (or the color drift) |
+| Down | options: auto-rotate on or off (OK changes it). Roku TVs keep ★ for their own Settings panel while video plays |
 | Back | leave the app |
 
-When a loop you stepped to ends, shuffle carries on from there.
+A loop that fails to load is retried after 5 seconds instead of skipped.
 
 ## Deploy
 

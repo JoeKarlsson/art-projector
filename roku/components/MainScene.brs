@@ -4,11 +4,14 @@
 '   video      asset=<immich id> key=<share key> | url=<mp4/hls>  full-screen loop, muted unless mute=0
 '   image      asset= key= | url=  x= y= w= h=   a photo fitted into a frame box (default 1400x900, centered)
 '   nowplaying art=<url> title= artist= color=   album art with track info
-'   shuffle    plays the saved playlist one loop after another (also the Roku screensaver)
+'   shuffle    a random loop from the saved playlist, repeated until you pick another (also the
+'              Roku screensaver); with auto-rotate on, it moves to another loop when one ends
 ' Any command may carry key= and playlist=<id>.<id>; the app saves them for shuffle.
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
-' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses.
+' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses,
+' down opens the options panel (auto-rotate on/off, saved on the projector). Roku TVs keep the
+' star key for their own Settings panel while video plays, so star only reaches the app elsewhere.
 
 sub init()
     m.background = m.top.findNode("background")
@@ -23,6 +26,15 @@ sub init()
     m.immichBaseUrl = "http://<lan-host>:2283/api/assets/"
     m.video.observeField("state", "onVideoState")
     m.shuffleIds = invalid
+    m.options = m.top.findNode("options")
+    m.optionsValue = m.top.findNode("optionsValue")
+    m.optionsValue.font = makeFont(48)
+    m.optionsTimer = m.top.findNode("optionsTimer")
+    m.optionsTimer.observeField("fire", "hideOptions")
+    ' a loop that fails to load is retried after 5 s rather than skipped, so one bad start can't cascade
+    m.retryTimer = m.top.findNode("retryTimer")
+    m.retryTimer.observeField("fire", "retryLoop")
+    m.autoRotate = CreateObject("roRegistrySection", "art-projector").Read("rotate") = "1"
 
     m.palettes = {
         vaporwave: ["FF71CE", "B967FF", "01CDFE", "05FFA1", "B967FF"],
@@ -36,13 +48,47 @@ end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    if m.options.visible then
+        if key = "OK" then return toggleAutoRotate()
+        if key = "options" or key = "back" or key = "down" then
+            hideOptions()
+            return true
+        end if
+    end if
+    if key = "options" or key = "down" then return showOptions()
     if key = "right" or key = "fastforward" then return stepLoop(1)
     if key = "left" or key = "rewind" then return stepLoop(-1)
     if key = "OK" or key = "play" then return togglePause()
     return false
 end function
 
-' Steps from any scene into the saved loops; shuffle carries on when the loop ends.
+function showOptions() as Boolean
+    m.optionsValue.text = "Auto-rotate loops: " + onOff(m.autoRotate)
+    m.options.visible = true
+    m.optionsTimer.control = "start"
+    return true
+end function
+
+sub hideOptions()
+    m.options.visible = false
+    m.optionsTimer.control = "stop"
+end sub
+
+function toggleAutoRotate() as Boolean
+    m.autoRotate = not m.autoRotate
+    saved = CreateObject("roRegistrySection", "art-projector")
+    if m.autoRotate then saved.Write("rotate", "1") else saved.Write("rotate", "0")
+    saved.Flush()
+    if m.shuffleIds <> invalid then m.video.loop = not m.autoRotate
+    return showOptions()
+end function
+
+function onOff(value as Boolean) as String
+    if value then return "On"
+    return "Off"
+end function
+
+' Steps from any scene into the saved loops; the picked loop repeats (or, with auto-rotate, moves on when it ends).
 function stepLoop(direction as Integer) as Boolean
     if m.shuffleIds = invalid then
         showShuffle()
@@ -66,7 +112,7 @@ end function
 
 function makeFont(size as Integer) as Object
     font = CreateObject("roSGNode", "Font")
-    font.uri = "font:SansSerifBold"
+    font.uri = "font:BoldSystemFontFile"
     font.size = size
     return font
 end function
@@ -205,13 +251,21 @@ end sub
 
 sub playLoopAt(index as Integer)
     m.shuffleIndex = index
-    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, false, true)
+    m.retryTimer.control = "stop"
+    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, not m.autoRotate, true)
 end sub
 
 sub onVideoState()
     if m.shuffleIds = invalid then return
     state = m.video.state
-    if state = "finished" or state = "error" then playNextInShuffle()
+    if state = "error" then print "art-projector: video error "; m.video.errorCode; " "; m.video.errorMsg; " "; m.video.errorStr; " "; FormatJson(m.video.errorInfo)
+    if state = "finished" then playNextInShuffle()
+    if state = "error" then m.retryTimer.control = "start"
+end sub
+
+sub retryLoop()
+    if m.shuffleIds = invalid then return
+    if m.autoRotate then playNextInShuffle() else playLoopAt(m.shuffleIndex)
 end sub
 
 sub showImage(cmd as Object)
