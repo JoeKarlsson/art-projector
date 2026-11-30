@@ -7,10 +7,14 @@
 '   shuffle    a loop from the saved playlist (random, or the last one picked), repeated until you
 '              pick another (also the Roku screensaver); with auto-rotate on, the next one on a timer
 ' Any command may carry key=, playlist=<id>.<id> and names=<name>.<name>; the app saves them for shuffle.
+' Color copies ride along as tinted=<loop>.<loop> and variants=<id>.<id>: six ids per tinted loop, in the
+' order of m.tints (pink, violet, blue, cyan, red, amber), which keeps the ECP query under its ~4 KB limit; and
+' light=RRGGBB is the office lights' color (000000 = off); a command may carry only light=.
+' The Roku can't tint video, so the Color option plays the copy in that color when one exists.
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
 ' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses,
-' down opens the options panel (loop, start with, brightness, size, auto-rotate, rotate every;
+' down opens the options panel (loop, color, start with, brightness, size, auto-rotate, rotate every, sound;
 ' saved on the projector). Roku TVs keep the star key for their own Settings panel while video
 ' plays, so star only reaches the app elsewhere.
 
@@ -40,6 +44,12 @@ sub init()
     m.fadeOutOpacity = m.top.findNode("fadeOutOpacity")
     m.fadeIn = m.top.findNode("fadeIn")
     m.fadeOut.observeField("state", "onFadedOut")
+    ' color copies: file suffix and hue (degrees) of each color the copies are rendered in
+    m.tints = [
+        { name: "pink", hue: 313 }, { name: "violet", hue: 282 }, { name: "blue", hue: 224 },
+        { name: "cyan", hue: 188 }, { name: "red", hue: 356 }, { name: "amber", hue: 36 }
+    ]
+    m.light = CreateObject("roRegistrySection", "art-projector").Read("light")
     setupOptions()
 
     m.palettes = {
@@ -73,6 +83,7 @@ sub setupOptions()
     m.top.findNode("optionsHint").font = makeFont(24, false)
     m.optionRows = [
         { key: "loop", name: "Loop" },
+        { key: "color", name: "Color", choices: ["Loop's own", "Follow lights", "Pink", "Violet", "Blue", "Cyan", "Red", "Amber"] },
         { key: "start", name: "Start with", choices: ["Random loop", "Last loop"] },
         { key: "bright", name: "Brightness", choices: ["100%", "75%", "50%", "25%"] },
         { key: "size", name: "Size", choices: ["100%", "90%", "75%", "60%", "50%"] },
@@ -145,6 +156,7 @@ sub changeOption(direction as Integer)
     applySize()
     restartRotation()
     if m.shuffleIds <> invalid then m.video.mute = m.setting.sound = 0
+    if row.key = "color" then replayIfColorChanged(false)
 end sub
 
 sub drawOptions()
@@ -211,7 +223,7 @@ function stepLoop(direction as Integer) as Boolean
         return true
     end if
     count = m.shuffleIds.Count()
-    playLoopAt((m.shuffleIndex + direction + count) mod count)
+    playLoopAt((m.shuffleIndex + direction + count) mod count, false)
     return true
 end function
 
@@ -228,7 +240,9 @@ end function
 
 sub onCommand()
     cmd = m.top.command
-    if cmd = invalid or cmd.scene = invalid then return
+    if cmd = invalid then return
+    if cmd.light <> invalid then setLight(cmd.light)
+    if cmd.scene = invalid then return
     rememberPlaylist(cmd)
     scene = LCase(cmd.scene)
     if scene = "color" then
@@ -323,20 +337,26 @@ sub showVideo(cmd as Object)
     if cmd.asset <> invalid and cmd.mute <> "0" and loadPlaylist() then
         for i = 0 to m.shuffleIds.Count() - 1
             if m.shuffleIds[i] = cmd.asset then
-                playLoopAt(i)
+                playLoopAt(i, false)
                 return
             end if
         end for
         m.shuffleIds = invalid
     end if
-    playUrl(url, true, cmd.mute <> "0")
+    playUrl(url, true, cmd.mute <> "0", false)
 end sub
 
-' Fades to black, switches, and fades back in once the new video is playing (which also hides its buffering).
-sub playUrl(url as String, loop as Boolean, mute as Boolean)
-    m.pendingPlay = { url: url, loop: loop, mute: mute }
+' Automatic changes (auto-rotate, a loop ending, Follow lights) fade to black, switch, and fade back in once
+' the new video plays. A loop picked by hand (remote, options panel, Home Assistant) cuts to black and shows
+' the moment it plays, with no fade (Joe, 2026-11-30). Either way the black hides the buffering.
+sub playUrl(url as String, loop as Boolean, mute as Boolean, fade = true as Boolean)
+    ' stop any fade first, with nothing queued, so its "stopped" callback can't start an older loop
+    m.pendingPlay = invalid
     m.fadeIn.control = "stop"
-    if m.video.visible and m.fader.opacity < 1 then
+    m.fadeOut.control = "stop"
+    m.pendingPlay = { url: url, loop: loop, mute: mute }
+    m.fadeInOnPlay = fade
+    if fade and m.video.visible and m.fader.opacity < 1 then
         m.fadeOutOpacity.keyValue = [m.fader.opacity, 1]
         m.fadeOut.control = "start"
     else
@@ -371,6 +391,10 @@ sub rememberPlaylist(cmd as Object)
     if cmd.key <> invalid then saved.Write("key", cmd.key)
     if cmd.playlist <> invalid then saved.Write("playlist", cmd.playlist)
     if cmd.names <> invalid then saved.Write("names", cmd.names)
+    if cmd.variants <> invalid and cmd.tinted <> invalid then
+        saved.Write("variants", cmd.variants)
+        saved.Write("tinted", cmd.tinted)
+    end if
     saved.Flush()
 end sub
 
@@ -379,6 +403,19 @@ function loadPlaylist() as Boolean
     if not saved.Exists("key") or not saved.Exists("playlist") then return false
     m.shuffleKey = saved.Read("key")
     m.shuffleIds = saved.Read("playlist").Split(".")
+    m.shuffleNames = saved.Read("names").Split(".")
+    m.variants = {}
+    ids = saved.Read("variants").Split(".")
+    tinted = saved.Read("tinted").Split(".")
+    if ids.Count() = tinted.Count() * m.tints.Count() then
+        for i = 0 to tinted.Count() - 1
+            for j = 0 to m.tints.Count() - 1
+                m.variants[tinted[i] + "~" + m.tints[j].name] = ids[i * m.tints.Count() + j]
+            end for
+        end for
+    else if saved.Exists("variants") then
+        print "art-projector: ignoring color copies: "; ids.Count(); " ids for "; tinted.Count(); " loops"
+    end if
     m.shuffleIndex = -1
     return true
 end function
@@ -408,19 +445,23 @@ sub playNextInShuffle()
     playLoopAt(index)
 end sub
 
-sub playLoopAt(index as Integer)
+sub playLoopAt(index as Integer, fade = true as Boolean)
     m.shuffleIndex = index
     m.retryTimer.control = "stop"
     saved = CreateObject("roRegistrySection", "art-projector")
     saved.Write("last", m.shuffleIds[index])
     saved.Flush()
-    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, true, m.setting.sound = 0)
+    m.playingId = loopAssetId(index)
+    print "art-projector: playing "; m.shuffleNames[index]; " color="; chosenColor(); " light="; m.light; " id="; m.playingId
+    playUrl(m.immichBaseUrl + m.playingId + "/video/playback?key=" + m.shuffleKey, true, m.setting.sound = 0, fade)
     restartRotation()
 end sub
 
 sub onVideoState()
     state = m.video.state
-    if state = "playing" and m.fader.opacity > 0 and m.pendingPlay = invalid then m.fadeIn.control = "start"
+    if state = "playing" and m.fader.opacity > 0 and m.pendingPlay = invalid then
+        if m.fadeInOnPlay then m.fadeIn.control = "start" else m.fader.opacity = 0
+    end if
     if m.shuffleIds = invalid then return
     if state = "error" then print "art-projector: video error "; m.video.errorCode; " "; m.video.errorMsg; " "; m.video.errorStr; " "; FormatJson(m.video.errorInfo)
     if state = "finished" then playNextInShuffle()
@@ -462,3 +503,70 @@ function valueOr(value as Dynamic, fallback as String) as String
     if value = invalid then return fallback
     return value
 end function
+
+' Color option: the loop's own colors, the office lights' color, or a fixed color.
+function chosenColor() as String
+    if m.setting.color = 1 then return nearestTint(m.light)
+    if m.setting.color >= 2 then return m.tints[m.setting.color - 2].name
+    return ""
+end function
+
+' The copy of the loop in the chosen color, or the loop itself when it has no copy in that color.
+function loopAssetId(index as Integer) as String
+    color = chosenColor()
+    if color <> "" and index < m.shuffleNames.Count() then
+        id = m.variants.Lookup(m.shuffleNames[index] + "~" + color)
+        if id <> invalid then return id
+    end if
+    return m.shuffleIds[index]
+end function
+
+' The tint nearest in hue to the lights; "" (the loop's own colors) when the lights are off or near white.
+function nearestTint(hex as Dynamic) as String
+    if hex = invalid or Len(hex) <> 6 then return ""
+    r = Val(Mid(hex, 1, 2), 16) / 255
+    g = Val(Mid(hex, 3, 2), 16) / 255
+    b = Val(Mid(hex, 5, 2), 16) / 255
+    high = r
+    if g > high then high = g
+    if b > high then high = b
+    low = r
+    if g < low then low = g
+    if b < low then low = b
+    if high < 0.08 then return ""
+    delta = high - low
+    if delta / high < 0.25 then return ""
+    if high = r then
+        hue = 60 * (g - b) / delta
+    else if high = g then
+        hue = 60 * ((b - r) / delta + 2)
+    else
+        hue = 60 * ((r - g) / delta + 4)
+    end if
+    if hue < 0 then hue = hue + 360
+    best = ""
+    bestDistance = 999
+    for each tint in m.tints
+        distance = Abs(hue - tint.hue)
+        if distance > 180 then distance = 360 - distance
+        if distance < bestDistance then
+            bestDistance = distance
+            best = tint.name
+        end if
+    end for
+    return best
+end function
+
+sub setLight(hex as String)
+    m.light = hex
+    saved = CreateObject("roRegistrySection", "art-projector")
+    saved.Write("light", hex)
+    saved.Flush()
+    if m.setting.color = 1 then replayIfColorChanged(true)
+end sub
+
+' Switches to the copy in the new color (fading when the lights changed it); nothing happens when the copy is the same.
+sub replayIfColorChanged(fade as Boolean)
+    if m.shuffleIds = invalid or m.shuffleIndex < 0 then return
+    if loopAssetId(m.shuffleIndex) <> m.playingId then playLoopAt(m.shuffleIndex, fade)
+end sub
