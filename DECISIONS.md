@@ -19,3 +19,6 @@
 - **2026-11-30, Joe: office dashboard option A** ("lgtm"): a Projector tile in Quick Actions plus an
   ART PROJECTOR section shown only while it is on: previous/pause/next, Shuffle/Drift/Black, and all
   12 loops as picture tiles like Quick Play (picked over a compact controls-only version).
+- **2026-11-30, Joe: options panel A** (side panel like Roku's Settings, big type), opened with Down
+  (Roku keeps the star key): Loop by name, Start with (random or last), Brightness, Size, Auto-rotate,
+  Rotate every. Picked over a compact card at the bottom left.
