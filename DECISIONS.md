@@ -40,3 +40,7 @@
   video still stands.
 - **2026-11-30, Joe: tinting by restart is fine.** The Roku can't recolor video live, so a tint is a separate
   pre-rendered copy, and switching to it may restart the loop.
+- **2026-11-30, Joe: the projector never sets the lights** (drops 2D mood pairing). Instead a **Color** option:
+  set it by hand (a fixed color, or the loop's own colors) or have it **follow the lights**. Both are options
+  in the app's options panel. The Roku can't tint video live, so each color is a pre-rendered copy and
+  changing it restarts the loop through the fade.
