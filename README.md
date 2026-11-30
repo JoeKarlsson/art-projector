@@ -45,10 +45,10 @@ ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home 
 | Right or >> | next loop in the saved playlist, which then repeats (starts the loops from any scene) |
 | Left or << | previous loop |
 | OK or Play/Pause | pause or resume the loop (or the color drift) |
-| Down | options panel: Up/Down choose a row, Left/Right change it, Back closes. Loop (by name), Start with (random or last loop), Brightness, Size, Auto-rotate, Rotate every; saved on the Roku. Roku TVs keep ★ for their own Settings panel while video plays |
+| Down | options panel: Up/Down choose a row, Left/Right change it, Back closes. Loop (by name), Start with (random or last loop), Brightness, Size, Auto-rotate, Rotate every, Sound (unmutes loops that have an audio track); saved on the Roku. Roku TVs keep ★ for their own Settings panel while video plays |
 | Back | leave the app |
 
-A loop that fails to load is retried after 5 seconds instead of skipped.
+Loops change with a fade through black (1 s out, 1 s in), and the new loop fades in only once it plays. A loop that fails to load is retried after 5 seconds instead of skipped.
 
 ### Making loops
 

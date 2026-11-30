@@ -16,6 +16,14 @@
     </Group>
     <!-- Brightness option: a black layer over the picture, under the options panel -->
     <Rectangle id="dimmer" width="1920" height="1080" color="0x000000FF" opacity="0" />
+    <!-- loop changes fade through black, 1 s out and 1 s in (Joe, 2026-11-30, option B) -->
+    <Rectangle id="fader" width="1920" height="1080" color="0x000000FF" opacity="0" />
+    <Animation id="fadeOut" duration="1" easeFunction="linear">
+      <FloatFieldInterpolator id="fadeOutOpacity" key="[0, 1]" keyValue="[0, 1]" fieldToInterp="fader.opacity" />
+    </Animation>
+    <Animation id="fadeIn" duration="1" easeFunction="linear">
+      <FloatFieldInterpolator key="[0, 1]" keyValue="[1, 0]" fieldToInterp="fader.opacity" />
+    </Animation>
     <!-- options panel (Joe, 2026-11-30, option A): the remote's down button opens it -->
     <Group id="options" visible="false">
       <Rectangle width="640" height="1080" color="0x0C0A10E6" />

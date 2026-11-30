@@ -35,6 +35,11 @@ sub init()
     m.rotateTimer = m.top.findNode("rotateTimer")
     m.rotateTimer.observeField("fire", "rotateLoop")
     m.dimmer = m.top.findNode("dimmer")
+    m.fader = m.top.findNode("fader")
+    m.fadeOut = m.top.findNode("fadeOut")
+    m.fadeOutOpacity = m.top.findNode("fadeOutOpacity")
+    m.fadeIn = m.top.findNode("fadeIn")
+    m.fadeOut.observeField("state", "onFadedOut")
     setupOptions()
 
     m.palettes = {
@@ -72,7 +77,8 @@ sub setupOptions()
         { key: "bright", name: "Brightness", choices: ["100%", "75%", "50%", "25%"] },
         { key: "size", name: "Size", choices: ["100%", "90%", "75%", "60%", "50%"] },
         { key: "rotate", name: "Auto-rotate", choices: ["Off", "On"] },
-        { key: "every", name: "Rotate every", choices: ["10 min", "30 min", "1 hour"] }
+        { key: "every", name: "Rotate every", choices: ["10 min", "30 min", "1 hour"] },
+        { key: "sound", name: "Sound", choices: ["Off", "On"] }
     ]
     saved = CreateObject("roRegistrySection", "art-projector")
     m.setting = {}
@@ -138,6 +144,7 @@ sub changeOption(direction as Integer)
     applyBrightness()
     applySize()
     restartRotation()
+    if m.shuffleIds <> invalid then m.video.mute = m.setting.sound = 0
 end sub
 
 sub drawOptions()
@@ -249,6 +256,10 @@ sub resetScene()
     m.frame.visible = false
     m.shuffleIds = invalid
     m.rotateTimer.control = "stop"
+    m.pendingPlay = invalid
+    m.fadeOut.control = "stop"
+    m.fadeIn.control = "stop"
+    m.fader.opacity = 0
 end sub
 
 ' Home Assistant's HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or /
@@ -321,7 +332,28 @@ sub showVideo(cmd as Object)
     playUrl(url, true, cmd.mute <> "0")
 end sub
 
+' Fades to black, switches, and fades back in once the new video is playing (which also hides its buffering).
 sub playUrl(url as String, loop as Boolean, mute as Boolean)
+    m.pendingPlay = { url: url, loop: loop, mute: mute }
+    m.fadeIn.control = "stop"
+    if m.video.visible and m.fader.opacity < 1 then
+        m.fadeOutOpacity.keyValue = [m.fader.opacity, 1]
+        m.fadeOut.control = "start"
+    else
+        m.fader.opacity = 1
+        startPendingPlay()
+    end if
+end sub
+
+sub onFadedOut()
+    if m.fadeOut.state = "stopped" and m.pendingPlay <> invalid then startPendingPlay()
+end sub
+
+sub startPendingPlay()
+    url = m.pendingPlay.url
+    loop = m.pendingPlay.loop
+    mute = m.pendingPlay.mute
+    m.pendingPlay = invalid
     m.background.color = "0x000000FF"
     content = CreateObject("roSGNode", "ContentNode")
     content.url = url
@@ -382,13 +414,14 @@ sub playLoopAt(index as Integer)
     saved = CreateObject("roRegistrySection", "art-projector")
     saved.Write("last", m.shuffleIds[index])
     saved.Flush()
-    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, true, true)
+    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, true, m.setting.sound = 0)
     restartRotation()
 end sub
 
 sub onVideoState()
-    if m.shuffleIds = invalid then return
     state = m.video.state
+    if state = "playing" and m.fader.opacity > 0 and m.pendingPlay = invalid then m.fadeIn.control = "start"
+    if m.shuffleIds = invalid then return
     if state = "error" then print "art-projector: video error "; m.video.errorCode; " "; m.video.errorMsg; " "; m.video.errorStr; " "; FormatJson(m.video.errorInfo)
     if state = "finished" then playNextInShuffle()
     if state = "error" then m.retryTimer.control = "start"
