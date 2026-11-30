@@ -48,3 +48,6 @@
   Video node's blend colors only tint the trick-play bar; an overlay lifts the black), so each color is a
   pre-rendered copy (`tools/tint.sh`, about 250 MB each). Not chosen: an HDMI box with mpv shaders, or
   drawing the generated loops natively.
+- **2026-11-30, Joe: the six finished loops look good** (review page section 5): plasma globe, fireworks,
+  flower hat jellies, fluid, digital rain and attractor go on the projector as rendered, with six color copies
+  each (except plasma globe) plus copies of moon jellies and lightning.
