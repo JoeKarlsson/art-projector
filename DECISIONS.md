@@ -44,3 +44,7 @@
   set it by hand (a fixed color, or the loop's own colors) or have it **follow the lights**. Both are options
   in the app's options panel. The Roku can't tint video live, so each color is a pre-rendered copy and
   changing it restarts the loop through the fade.
+- **2026-11-30, Joe: keep the color copies** over a live filter. The Roku can't filter video (verified: the
+  Video node's blend colors only tint the trick-play bar; an overlay lifts the black), so each color is a
+  pre-rendered copy (`tools/tint.sh`, about 250 MB each). Not chosen: an HDMI box with mpv shaders, or
+  drawing the generated loops natively.
