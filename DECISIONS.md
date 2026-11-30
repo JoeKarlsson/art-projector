@@ -51,3 +51,6 @@
 - **2026-11-30, Joe: the six finished loops look good** (review page section 5): plasma globe, fireworks,
   flower hat jellies, fluid, digital rain and attractor go on the projector as rendered, with six color copies
   each (except plasma globe) plus copies of moon jellies and lightning.
+- **2026-11-30, Joe: picking a loop by hand is instant; only automatic changes fade.** Remote Left/Right, the
+  options panel's Loop row, a hand-picked Color and a Home Assistant tap cut to black and show the loop as soon
+  as it plays. Auto-rotate, a loop ending and Follow lights keep the 1 s fade out and in (the 11-30 option B).
