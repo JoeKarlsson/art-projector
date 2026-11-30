@@ -1,9 +1,11 @@
 #!/bin/bash
 # Zip roku/ and sideload it to the projector's developer installer.
-# Usage: ROKU_HOST=<ip> ROKU_DEV_PASSWORD=<pw> ./deploy.sh
+# Usage: ROKU_HOST=<ip> ROKU_DEV_PASSWORD=<pw> IMMICH_URL=http://<immich>:2283 ./deploy.sh
 set -euo pipefail
-: "${ROKU_HOST:?set ROKU_HOST}" "${ROKU_DEV_PASSWORD:?set ROKU_DEV_PASSWORD}"
+: "${ROKU_HOST:?set ROKU_HOST}" "${ROKU_DEV_PASSWORD:?set ROKU_DEV_PASSWORD}" "${IMMICH_URL:?set IMMICH_URL}"
 cd "$(dirname "$0")"
+# the server address stays out of git: Config.brs is generated here and gitignored
+printf 'function immichUrl() as String\n    return "%s"\nend function\n' "${IMMICH_URL%/}" > roku/components/Config.brs
 zip_path="$(mktemp -d)/art-projector.zip"
 (cd roku && zip -qr "$zip_path" manifest source components images)
 # Python, not curl: the installer closes the connection after its digest 401, and curl

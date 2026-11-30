@@ -4,6 +4,7 @@
     <field id="command" type="assocarray" onChange="onCommand" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Config.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
     <Video id="video" width="1920" height="1080" visible="false" enableUI="false" loop="true" />

@@ -40,13 +40,13 @@ A loop that fails to load is retried after 5 seconds instead of skipped.
 Developer mode on (remote: Home x3, Up x2, Right, Left, Right, Left, Right), then:
 
 ```bash
-ROKU_HOST=<projector> ROKU_DEV_PASSWORD=<pw> ./deploy.sh
+ROKU_HOST=<projector> ROKU_DEV_PASSWORD=<pw> IMMICH_URL=http://<immich>:2283 ./deploy.sh
 ```
 
 ## Loops
 
-Loops are served by Immich (album "Art Projector",
-Screensaver user, shared link). Real footage only, blacks crushed to pure black so only the animals light up the wall
+Loops live in a folder Immich imports as an external library, in an album with a shared link
+(the app plays them with the link's key). Real footage only, blacks crushed to pure black so only the animals light up the wall
 (`ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`, H.264 3-4 Mbps, no audio, 10 min each; short shots are crossfade loops repeated to 10 min: trim the shot, `xfade` its last seconds into its start, then `-stream_loop`). Personal,
 at-home use; not redistributed.
 

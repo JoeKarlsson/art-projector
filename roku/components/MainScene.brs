@@ -22,8 +22,8 @@ sub init()
     m.top.findNode("title").font = makeFont(64)
     m.top.findNode("artist").font = makeFont(44)
     m.frame = m.top.findNode("frame")
-    ' Immich server serving the loops.
-    m.immichBaseUrl = "http://<lan-host>:2283/api/assets/"
+    ' Immich server serving the loops; deploy.sh writes immichUrl() into Config.brs from IMMICH_URL.
+    m.immichBaseUrl = immichUrl() + "/api/assets/"
     m.video.observeField("state", "onVideoState")
     m.shuffleIds = invalid
     m.options = m.top.findNode("options")
