@@ -16,3 +16,6 @@
   lightning storm, embers, paint swirl. Paint swirl fills the frame, an accepted exception to
   "floats in black". Not added: the other ink shots (touch an edge), both northern lights (sky
   not black), red smoke, and the colored particles and neon waves (computer-made, not filmed).
+- **2026-11-30, Joe: office dashboard option A** ("lgtm"): a Projector tile in Quick Actions plus an
+  ART PROJECTOR section shown only while it is on: previous/pause/next, Shuffle/Drift/Black, and all
+  12 loops as picture tiles like Quick Play (picked over a compact controls-only version).
