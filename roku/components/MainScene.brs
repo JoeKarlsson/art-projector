@@ -4,14 +4,15 @@
 '   video      asset=<immich id> key=<share key> | url=<mp4/hls>  full-screen loop, muted unless mute=0
 '   image      asset= key= | url=  x= y= w= h=   a photo fitted into a frame box (default 1400x900, centered)
 '   nowplaying art=<url> title= artist= color=   album art with track info
-'   shuffle    a random loop from the saved playlist, repeated until you pick another (also the
-'              Roku screensaver); with auto-rotate on, it moves to another loop when one ends
-' Any command may carry key= and playlist=<id>.<id>; the app saves them for shuffle.
+'   shuffle    a loop from the saved playlist (random, or the last one picked), repeated until you
+'              pick another (also the Roku screensaver); with auto-rotate on, the next one on a timer
+' Any command may carry key=, playlist=<id>.<id> and names=<name>.<name>; the app saves them for shuffle.
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
 ' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses,
-' down opens the options panel (auto-rotate on/off, saved on the projector). Roku TVs keep the
-' star key for their own Settings panel while video plays, so star only reaches the app elsewhere.
+' down opens the options panel (loop, start with, brightness, size, auto-rotate, rotate every;
+' saved on the projector). Roku TVs keep the star key for their own Settings panel while video
+' plays, so star only reaches the app elsewhere.
 
 sub init()
     m.background = m.top.findNode("background")
@@ -26,15 +27,15 @@ sub init()
     m.immichBaseUrl = immichUrl() + "/api/assets/"
     m.video.observeField("state", "onVideoState")
     m.shuffleIds = invalid
-    m.options = m.top.findNode("options")
-    m.optionsValue = m.top.findNode("optionsValue")
-    m.optionsValue.font = makeFont(48)
     m.optionsTimer = m.top.findNode("optionsTimer")
     m.optionsTimer.observeField("fire", "hideOptions")
     ' a loop that fails to load is retried after 5 s rather than skipped, so one bad start can't cascade
     m.retryTimer = m.top.findNode("retryTimer")
     m.retryTimer.observeField("fire", "retryLoop")
-    m.autoRotate = CreateObject("roRegistrySection", "art-projector").Read("rotate") = "1"
+    m.rotateTimer = m.top.findNode("rotateTimer")
+    m.rotateTimer.observeField("fire", "rotateLoop")
+    m.dimmer = m.top.findNode("dimmer")
+    setupOptions()
 
     m.palettes = {
         vaporwave: ["FF71CE", "B967FF", "01CDFE", "05FFA1", "B967FF"],
@@ -48,22 +49,57 @@ end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
-    if m.options.visible then
-        if key = "OK" then return toggleAutoRotate()
-        if key = "options" or key = "back" or key = "down" then
-            hideOptions()
-            return true
-        end if
+    if m.options.visible then return optionsKey(key)
+    if key = "options" or key = "down" then
+        m.optionSelected = 0
+        return showOptions()
     end if
-    if key = "options" or key = "down" then return showOptions()
     if key = "right" or key = "fastforward" then return stepLoop(1)
     if key = "left" or key = "rewind" then return stepLoop(-1)
     if key = "OK" or key = "play" then return togglePause()
     return false
 end function
 
+' Options panel rows: a setting key and its choices (the Loop row's choices are the saved loops).
+sub setupOptions()
+    m.options = m.top.findNode("options")
+    m.optionsHighlight = m.top.findNode("optionsHighlight")
+    m.top.findNode("optionsTitle").font = makeFont(44, false)
+    m.top.findNode("optionsHint").font = makeFont(24, false)
+    m.optionRows = [
+        { key: "loop", name: "Loop" },
+        { key: "start", name: "Start with", choices: ["Random loop", "Last loop"] },
+        { key: "bright", name: "Brightness", choices: ["100%", "75%", "50%", "25%"] },
+        { key: "size", name: "Size", choices: ["100%", "90%", "75%", "60%", "50%"] },
+        { key: "rotate", name: "Auto-rotate", choices: ["Off", "On"] },
+        { key: "every", name: "Rotate every", choices: ["10 min", "30 min", "1 hour"] }
+    ]
+    saved = CreateObject("roRegistrySection", "art-projector")
+    m.setting = {}
+    rows = m.top.findNode("optionsRows")
+    for i = 0 to m.optionRows.Count() - 1
+        row = m.optionRows[i]
+        m.setting[row.key] = saved.Read(row.key).ToInt()
+        for each part in [["nameLabel", "left"], ["value", "right"]]
+            label = CreateObject("roSGNode", "Label")
+            label.translation = [60, i * 96]
+            label.width = 520
+            label.height = 96
+            label.vertAlign = "center"
+            label.horizAlign = part[1]
+            label.font = makeFont(38, false)
+            rows.appendChild(label)
+            row[part[0]] = label
+        end for
+        row.nameLabel.text = row.name
+    end for
+    m.optionSelected = 0
+    applyBrightness()
+    applySize()
+end sub
+
 function showOptions() as Boolean
-    m.optionsValue.text = "Auto-rotate loops: " + onOff(m.autoRotate)
+    drawOptions()
     m.options.visible = true
     m.optionsTimer.control = "start"
     return true
@@ -74,18 +110,91 @@ sub hideOptions()
     m.optionsTimer.control = "stop"
 end sub
 
-function toggleAutoRotate() as Boolean
-    m.autoRotate = not m.autoRotate
-    saved = CreateObject("roRegistrySection", "art-projector")
-    if m.autoRotate then saved.Write("rotate", "1") else saved.Write("rotate", "0")
-    saved.Flush()
-    if m.shuffleIds <> invalid then m.video.loop = not m.autoRotate
+function optionsKey(key as String) as Boolean
+    if key = "back" or key = "options" then
+        hideOptions()
+        return true
+    end if
+    last = m.optionRows.Count() - 1
+    if key = "up" and m.optionSelected > 0 then m.optionSelected = m.optionSelected - 1
+    if key = "down" and m.optionSelected < last then m.optionSelected = m.optionSelected + 1
+    if key = "left" or key = "rewind" then changeOption(-1)
+    if key = "right" or key = "fastforward" then changeOption(1)
+    if key = "play" then togglePause()
     return showOptions()
 end function
 
-function onOff(value as Boolean) as String
-    if value then return "On"
-    return "Off"
+sub changeOption(direction as Integer)
+    row = m.optionRows[m.optionSelected]
+    if row.key = "loop" then
+        stepLoop(direction)
+        return
+    end if
+    count = row.choices.Count()
+    m.setting[row.key] = (m.setting[row.key] + direction + count) mod count
+    saved = CreateObject("roRegistrySection", "art-projector")
+    saved.Write(row.key, m.setting[row.key].ToStr())
+    saved.Flush()
+    applyBrightness()
+    applySize()
+    restartRotation()
+end sub
+
+sub drawOptions()
+    for i = 0 to m.optionRows.Count() - 1
+        row = m.optionRows[i]
+        if row.key = "loop" then row.value.text = loopName() else row.value.text = row.choices[m.setting[row.key]]
+        ' black text on the white highlight; Rotate every is dimmed while auto-rotate is off
+        color = "0xFFFFFFFF"
+        if row.key = "every" and m.setting.rotate = 0 then color = "0xFFFFFF59"
+        if i = m.optionSelected then color = "0x000000FF"
+        row.nameLabel.color = color
+        row.value.color = color
+        if i = m.optionSelected and row.key <> "loop" or i = m.optionSelected and m.shuffleIds <> invalid then row.value.text = "<  " + row.value.text + "  >"
+    end for
+    m.optionsHighlight.translation = [0, 170 + m.optionSelected * 96]
+end sub
+
+function loopName() as String
+    if m.shuffleIds = invalid then return "Not playing"
+    names = CreateObject("roRegistrySection", "art-projector").Read("names").Split(".")
+    if m.shuffleIndex >= names.Count() then return "Loop " + (m.shuffleIndex + 1).ToStr()
+    words = names[m.shuffleIndex].Split("-")
+    name = ""
+    for each word in words
+        name = name + " " + UCase(Left(word, 1)) + Mid(word, 2)
+    end for
+    return name.Trim()
+end function
+
+sub applyBrightness()
+    m.dimmer.opacity = [0, 0.25, 0.5, 0.75][m.setting.bright]
+end sub
+
+sub applySize()
+    scale = [1, 0.9, 0.75, 0.6, 0.5][m.setting.size]
+    m.video.width = 1920 * scale
+    m.video.height = 1080 * scale
+    m.video.translation = [(1920 - m.video.width) / 2, (1080 - m.video.height) / 2]
+end sub
+
+' With auto-rotate on, the next loop comes on a timer; the picked loop repeats until then.
+sub restartRotation()
+    m.rotateTimer.control = "stop"
+    if m.setting.rotate = 0 or m.shuffleIds = invalid then return
+    m.rotateTimer.duration = [600, 1800, 3600][m.setting.every]
+    m.rotateTimer.control = "start"
+end sub
+
+sub rotateLoop()
+    if m.shuffleIds <> invalid and m.setting.rotate = 1 then playNextInShuffle()
+end sub
+
+function makeFont(size as Integer, bold = true as Boolean) as Object
+    font = CreateObject("roSGNode", "Font")
+    if bold then font.uri = "font:BoldSystemFontFile" else font.uri = "font:SystemFontFile"
+    font.size = size
+    return font
 end function
 
 ' Steps from any scene into the saved loops; the picked loop repeats (or, with auto-rotate, moves on when it ends).
@@ -108,13 +217,6 @@ function togglePause() as Boolean
         m.drift.control = "resume"
     end if
     return true
-end function
-
-function makeFont(size as Integer) as Object
-    font = CreateObject("roSGNode", "Font")
-    font.uri = "font:BoldSystemFontFile"
-    font.size = size
-    return font
 end function
 
 sub onCommand()
@@ -146,6 +248,7 @@ sub resetScene()
     m.nowPlaying.visible = false
     m.frame.visible = false
     m.shuffleIds = invalid
+    m.rotateTimer.control = "stop"
 end sub
 
 ' Home Assistant's HTTP client decodes %3A and %2F, and ECP answers 404 to a raw : or /
@@ -205,6 +308,16 @@ sub showVideo(cmd as Object)
         return
     end if
     resetScene()
+    ' a loop from the saved playlist plays as part of it, so the remote and the options panel know it
+    if cmd.asset <> invalid and cmd.mute <> "0" and loadPlaylist() then
+        for i = 0 to m.shuffleIds.Count() - 1
+            if m.shuffleIds[i] = cmd.asset then
+                playLoopAt(i)
+                return
+            end if
+        end for
+        m.shuffleIds = invalid
+    end if
     playUrl(url, true, cmd.mute <> "0")
 end sub
 
@@ -225,21 +338,35 @@ sub rememberPlaylist(cmd as Object)
     saved = CreateObject("roRegistrySection", "art-projector")
     if cmd.key <> invalid then saved.Write("key", cmd.key)
     if cmd.playlist <> invalid then saved.Write("playlist", cmd.playlist)
+    if cmd.names <> invalid then saved.Write("names", cmd.names)
     saved.Flush()
 end sub
 
-sub showShuffle()
+function loadPlaylist() as Boolean
     saved = CreateObject("roRegistrySection", "art-projector")
-    if not saved.Exists("key") or not saved.Exists("playlist") then
+    if not saved.Exists("key") or not saved.Exists("playlist") then return false
+    m.shuffleKey = saved.Read("key")
+    m.shuffleIds = saved.Read("playlist").Split(".")
+    m.shuffleIndex = -1
+    return true
+end function
+
+sub showShuffle()
+    resetScene()
+    if not loadPlaylist() then
         print "art-projector: no saved playlist yet; Home Assistant sends one with any scene"
         showDrift({ palette: "ocean" })
         return
     end if
-    resetScene()
-    m.shuffleKey = saved.Read("key")
-    m.shuffleIds = saved.Read("playlist").Split(".")
-    m.shuffleIndex = -1
-    playNextInShuffle()
+    saved = CreateObject("roRegistrySection", "art-projector")
+    ' Start with: Last loop picks up the loop picked last, if it is still in the playlist
+    lastIndex = -1
+    if m.setting.start = 1 then
+        for i = 0 to m.shuffleIds.Count() - 1
+            if m.shuffleIds[i] = saved.Read("last") then lastIndex = i
+        end for
+    end if
+    if lastIndex >= 0 then playLoopAt(lastIndex) else playNextInShuffle()
 end sub
 
 sub playNextInShuffle()
@@ -252,7 +379,11 @@ end sub
 sub playLoopAt(index as Integer)
     m.shuffleIndex = index
     m.retryTimer.control = "stop"
-    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, not m.autoRotate, true)
+    saved = CreateObject("roRegistrySection", "art-projector")
+    saved.Write("last", m.shuffleIds[index])
+    saved.Flush()
+    playUrl(m.immichBaseUrl + m.shuffleIds[index] + "/video/playback?key=" + m.shuffleKey, true, true)
+    restartRotation()
 end sub
 
 sub onVideoState()
@@ -265,7 +396,7 @@ end sub
 
 sub retryLoop()
     if m.shuffleIds = invalid then return
-    if m.autoRotate then playNextInShuffle() else playLoopAt(m.shuffleIndex)
+    playLoopAt(m.shuffleIndex)
 end sub
 
 sub showImage(cmd as Object)

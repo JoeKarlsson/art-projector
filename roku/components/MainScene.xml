@@ -14,14 +14,19 @@
       <Label id="title" translation="[960,420]" width="820" height="160" wrap="true" maxLines="2" color="0xFFFFFFFF" />
       <Label id="artist" translation="[960,590]" width="820" height="80" color="0xFFFFFFB0" />
     </Group>
-    <!-- options panel: the remote's down button opens it -->
-    <Group id="options" visible="false" translation="[80,840]">
-      <Rectangle width="760" height="160" color="0x000000C8" />
-      <Label id="optionsValue" translation="[40,28]" width="680" color="0xFFFFFFFF" />
-      <Label id="optionsHint" translation="[40,100]" width="680" color="0xFFFFFF99" text="OK changes it. Down or Back closes." />
+    <!-- Brightness option: a black layer over the picture, under the options panel -->
+    <Rectangle id="dimmer" width="1920" height="1080" color="0x000000FF" opacity="0" />
+    <!-- options panel (Joe, 2026-11-30, option A): the remote's down button opens it -->
+    <Group id="options" visible="false">
+      <Rectangle width="640" height="1080" color="0x0C0A10E6" />
+      <Label id="optionsTitle" translation="[60,70]" color="0xFFFFFFFF" text="Art Projector" />
+      <Rectangle id="optionsHighlight" width="640" height="96" color="0xF0F0F0FF" />
+      <Group id="optionsRows" translation="[0,170]" />
+      <Label id="optionsHint" translation="[60,980]" width="560" color="0xFFFFFF8C" text="Up/Down choose · Left/Right change · Back closes" />
     </Group>
     <Timer id="optionsTimer" duration="10" />
     <Timer id="retryTimer" duration="5" />
+    <Timer id="rotateTimer" repeat="true" />
     <Animation id="drift" repeat="true" easeFunction="linear">
       <ColorFieldInterpolator id="driftColors" fieldToInterp="background.color" />
     </Animation>

@@ -33,7 +33,7 @@ curl -X POST "http://<roku>:8060/input?scene=color&color=000000"             # a
 | `drift` | `palette=vaporwave\|chinatown\|sunset\|ocean\|ember` or `colors=RRGGBB.RRGGBB...`, `seconds=` per color | slow loop through colors |
 | `video` | `asset=<Immich id>&key=<share key>` or `url=` (curl only) | full-screen muted loop |
 | `image` | `asset=&key=` or `url=`, `x= y= w= h=` | a photo fitted into a frame box (default 1400×900, centered) |
-| `shuffle` | uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried | a random loop, repeated until you pick another (auto-rotate moves on when it ends); also the Roku screensaver |
+| `shuffle` | uses the saved `playlist=<id>.<id>`, `names=<name>.<name>` and `key=` any earlier command carried | a random (or the last) loop, repeated until you pick another (auto-rotate moves on on a timer); also the Roku screensaver |
 | `nowplaying` | `art=`, `title=`, `artist=`, `color=` | album art with track info |
 
 ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes `%3A`/`%2F`, so pass Immich asset ids and the album share key, never URLs.
@@ -45,7 +45,7 @@ ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home 
 | Right or >> | next loop in the saved playlist, which then repeats (starts the loops from any scene) |
 | Left or << | previous loop |
 | OK or Play/Pause | pause or resume the loop (or the color drift) |
-| Down | options: auto-rotate on or off (OK changes it). Roku TVs keep ★ for their own Settings panel while video plays |
+| Down | options panel: Up/Down choose a row, Left/Right change it, Back closes. Loop (by name), Start with (random or last loop), Brightness, Size, Auto-rotate, Rotate every; saved on the Roku. Roku TVs keep ★ for their own Settings panel while video plays |
 | Back | leave the app |
 
 A loop that fails to load is retried after 5 seconds instead of skipped.
