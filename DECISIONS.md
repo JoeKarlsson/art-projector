@@ -27,3 +27,7 @@
 - **2026-11-30, Joe: loop sounds** (picked by ear on a listening page): Lightning = BBC NHU05032133 "Heavy
   rain with thunder" (A2); Embers = BBC NHU05008080 "small fire, some loud cracks" (B1). The first
   try, a forest-clearing storm chosen from its description, was "bug sounds and outdoor sounds".
+- **2026-11-30, Joe: everything on the wall is passive.** Nothing that needs a hand on it to look right
+  (\"they should be passive, not things I'm like actively scrolling on\"). A generated visual only counts
+  if it runs unattended, and on the Roku it would be a pre-rendered loop anyway; audio-reactive ones
+  like MilkDrop are out because they only look right reacting to live music.
