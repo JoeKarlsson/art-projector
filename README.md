@@ -1,29 +1,44 @@
 # Art Projector
 
-A sideloaded Roku app that turns the office TCL Roku projector into an ambient display and
-photo-shoot backdrop. Home Assistant picks the scene over Roku ECP; the projector itself has
-no internet access.
+A Roku app that turns a Roku TV or projector into an ambient display: video loops floating on black, slow color drifts, solid photo backdrops and now-playing art, picked by the remote or by Home Assistant.
 
-## Scenes
+## Quick start
+
+You need a Roku TV or projector in developer mode, an [Immich](https://immich.app) server the Roku can reach, and Python 3 on the machine you deploy from.
+
+1. Turn on developer mode on the Roku (remote: Home ×3, Up ×2, Right, Left, Right, Left, Right) and set its password.
+2. Add the two channel icons, which aren't in the repo: `roku/images/icon_fhd.png` (540×405) and `roku/images/icon_hd.png` (290×218).
+3. Sideload it:
+
+```bash
+ROKU_HOST=<roku ip> ROKU_DEV_PASSWORD=<dev password> IMMICH_URL=http://<immich>:2283 ./deploy.sh
+```
+
+`deploy.sh` writes the Immich address into `roku/components/Config.brs` (gitignored), zips `roku/` and installs it.
+
+## Usage
+
+### Scenes
+
+Send a scene over Roku's External Control Protocol (port 8060):
+
+```bash
+curl -X POST "http://<roku>:8060/launch/dev?scene=drift&palette=vaporwave"   # starts the app
+curl -X POST "http://<roku>:8060/input?scene=color&color=000000"             # app already open
+```
 
 | scene | params | what it shows |
 |-------|--------|---------------|
 | `color` | `color=RRGGBB` | solid backdrop |
 | `drift` | `palette=vaporwave\|chinatown\|sunset\|ocean\|ember` or `colors=RRGGBB.RRGGBB...`, `seconds=` per color | slow loop through colors |
 | `video` | `asset=<Immich id>&key=<share key>` or `url=` (curl only) | full-screen muted loop |
-| `image` | `asset=&key=` or `url=`, `x= y= w= h=` | a photo fitted into a frame box (default 1400x900, centered) |
-| `shuffle` | (uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried) | a random loop, repeated until you pick another (auto-rotate moves on when it ends); also the Roku screensaver |
+| `image` | `asset=&key=` or `url=`, `x= y= w= h=` | a photo fitted into a frame box (default 1400×900, centered) |
+| `shuffle` | uses the saved `playlist=<id>.<id>` and `key=` any earlier command carried | a random loop, repeated until you pick another (auto-rotate moves on when it ends); also the Roku screensaver |
 | `nowplaying` | `art=`, `title=`, `artist=`, `color=` | album art with track info |
 
-```bash
-curl -X POST "http://<projector>:8060/launch/dev?scene=drift&palette=vaporwave"   # starts the app
-curl -X POST "http://<projector>:8060/input?scene=color&color=000000"             # app already open
-```
+ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes `%3A`/`%2F`, so pass Immich asset ids and the album share key, never URLs.
 
-ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes
-`%3A`/`%2F`, so Home Assistant passes Immich asset ids and the album share key, never URLs.
-
-## Remote
+### Remote
 
 | Button | Does |
 |---|---|
@@ -35,18 +50,20 @@ ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home 
 
 A loop that fails to load is retried after 5 seconds instead of skipped.
 
-## Deploy
+### Making loops
 
-Developer mode on (remote: Home x3, Up x2, Right, Left, Right, Left, Right), then:
+Loops live in a folder Immich imports as an external library, in an album with a shared link; the app plays them with the link's key. The look is real footage floating on pure black:
 
-```bash
-ROKU_HOST=<projector> ROKU_DEV_PASSWORD=<pw> IMMICH_URL=http://<immich>:2283 ./deploy.sh
-```
+- Crush the blacks so only the subject lights up the wall: `ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`.
+- H.264 at 3-4 Mbps, no audio, 10 minutes each.
+- For a short shot, make a crossfade loop: trim the shot, `xfade` its last seconds into its start, then `-stream_loop -1 -t 600 -c copy` to 10 minutes.
 
-## Loops
+No footage is included in this repo.
 
-Loops live in a folder Immich imports as an external library, in an album with a shared link
-(the app plays them with the link's key). Real footage only, blacks crushed to pure black so only the animals light up the wall
-(`ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`, H.264 3-4 Mbps, no audio, 10 min each; short shots are crossfade loops repeated to 10 min: trim the shot, `xfade` its last seconds into its start, then `-stream_loop`). Personal,
-at-home use; not redistributed.
+## Development
 
+Edit `roku/`, run `./deploy.sh`, and watch the app's log on the Roku's debug console: `nc <roku> 8085`. `DECISIONS.md` holds the design decisions.
+
+## License
+
+[MIT](LICENSE) for the code.
