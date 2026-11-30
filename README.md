@@ -56,6 +56,7 @@ Loops live in a folder Immich imports as an external library, in an album with a
 
 - Crush the blacks so only the subject lights up the wall: `ffmpeg -vf "curves=all='0/0 0.08/0 1/1'"`.
 - H.264 at 3-4 Mbps, no audio, 10 minutes each.
+- YouTube sources often burn in a channel logo or a Subscribe bar that pops up every minute or two. Scan the loop before it goes on the wall: `ffmpeg -i loop.mp4 -vf "crop=<area>,signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=ymax.txt" -f null -` lists every frame where that area lights up. Paint it black only over those frames (`drawbox=...:color=black:t=fill:enable='between(t,a,b)+...'`); a box left on longer clips anything that swims through.
 - For a short shot, make a crossfade loop: trim the shot, `xfade` its last seconds into its start, then `-stream_loop -1 -t 600 -c copy` to 10 minutes.
 
 No footage is included in this repo.
