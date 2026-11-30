@@ -31,3 +31,12 @@
   ("they should be passive, not things I'm like actively scrolling on"). A generated visual only counts
   if it runs unattended, and on the Roku it would be a pre-rendered loop anyway; audio-reactive ones
   like MilkDrop are out because they only look right reacting to live music.
+- **2026-11-30, Joe: pink round picks** (review page `.mockups/pink-ideas`): 1A plasma globe (Relaxation Time,
+  4K), 1C fireworks on a black sky, 1D flower hat jellies, 2D mood pairing (starting a loop sets the office
+  lights to match), and three generated loops: 3A pink fluid (WebGL-Fluid-Simulation), 3B pink digital rain
+  (Rezmason/matrix) and 3D pink strange attractor. Not picked: 1B, 1E-1J, 2A-2C, 2E-2F, 3C.
+- **2026-11-30, Joe: computer-made loops are allowed again** when they run unattended and suit the black
+  (reverses the 11-29 "colored particles and neon waves (computer-made, not filmed)" call). No AI-generated
+  video still stands.
+- **2026-11-30, Joe: tinting by restart is fine.** The Roku can't recolor video live, so a tint is a separate
+  pre-rendered copy, and switching to it may restart the loop.
