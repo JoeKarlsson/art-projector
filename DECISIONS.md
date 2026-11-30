@@ -24,3 +24,6 @@
   Rotate every. Picked over a compact card at the bottom left.
 - **2026-11-30, Joe: loops change with a fade through black, 1 s out and 1 s in (B)**, over a hard cut, a
   0.5 s fade and a slow 2 s fade.
+- **2026-11-30, Joe: loop sounds** (picked by ear on a listening page): Lightning = BBC NHU05032133 "Heavy
+  rain with thunder" (A2); Embers = BBC NHU05008080 "small fire, some loud cracks" (B1). The first
+  try, a forest-clearing storm chosen from its description, was "bug sounds and outdoor sounds".
