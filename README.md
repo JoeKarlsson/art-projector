@@ -47,7 +47,7 @@ ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home 
 | Right or >> | next loop in the saved playlist, which then repeats (starts the loops from any scene) |
 | Left or << | previous loop |
 | OK or Play/Pause | pause or resume the loop (or the color drift) |
-| Down | options panel: Up/Down choose a row, Left/Right change it, Back closes. Loop (by name), Color (Loop's own, Follow lights, or pink, violet, blue, cyan, red, amber: plays that color copy of the loop when it has one), Start with (random or last loop), Brightness, Size, Auto-rotate, Rotate every, Sound (unmutes loops that have an audio track); saved on the Roku. Roku TVs keep ★ for their own Settings panel while video plays |
+| Down | options panel: Up/Down choose a row, Left/Right change it, Back closes. Loop (by name), Color (Loop's own, Follow lights, or pink, violet, blue, cyan, red, amber: plays that color copy of the loop when it has one), Start with (random or last loop), Brightness, Size, Flip (turns the whole picture upside down for a projector mounted upside down), Auto-rotate, Rotate every, Sound (unmutes loops that have an audio track); saved on the Roku. Roku TVs keep ★ for their own Settings panel while video plays |
 | Back | leave the app |
 
 A loop you pick (remote, options panel, Home Assistant) cuts to black and shows as soon as it plays. Automatic changes (auto-rotate, a loop ending, Follow lights) fade through black, 1 s out and 1 s in, and the new loop fades in only once it plays. A loop that fails to load is retried after 5 seconds instead of skipped.

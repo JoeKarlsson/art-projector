@@ -14,7 +14,7 @@
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
 ' Remote: right/left (or >>/<<) step through the saved loops, OK or play/pause pauses,
-' down opens the options panel (loop, color, start with, brightness, size, auto-rotate, rotate every, sound;
+' down opens the options panel (loop, color, start with, brightness, size, flip, auto-rotate, rotate every, sound;
 ' saved on the projector). Roku TVs keep the star key for their own Settings panel while video
 ' plays, so star only reaches the app elsewhere.
 
@@ -87,6 +87,7 @@ sub setupOptions()
         { key: "start", name: "Start with", choices: ["Random loop", "Last loop"] },
         { key: "bright", name: "Brightness", choices: ["100%", "75%", "50%", "25%"] },
         { key: "size", name: "Size", choices: ["100%", "90%", "75%", "60%", "50%"] },
+        { key: "flip", name: "Flip", choices: ["Off", "Upside down"] },
         { key: "rotate", name: "Auto-rotate", choices: ["Off", "On"] },
         { key: "every", name: "Rotate every", choices: ["10 min", "30 min", "1 hour"] },
         { key: "sound", name: "Sound", choices: ["Off", "On"] }
@@ -99,9 +100,9 @@ sub setupOptions()
         m.setting[row.key] = saved.Read(row.key).ToInt()
         for each part in [["nameLabel", "left"], ["value", "right"]]
             label = CreateObject("roSGNode", "Label")
-            label.translation = [60, i * 96]
+            label.translation = [60, i * 84]
             label.width = 520
-            label.height = 96
+            label.height = 84
             label.vertAlign = "center"
             label.horizAlign = part[1]
             label.font = makeFont(38, false)
@@ -113,6 +114,7 @@ sub setupOptions()
     m.optionSelected = 0
     applyBrightness()
     applySize()
+    applyFlip()
 end sub
 
 function showOptions() as Boolean
@@ -154,6 +156,7 @@ sub changeOption(direction as Integer)
     saved.Flush()
     applyBrightness()
     applySize()
+    applyFlip()
     restartRotation()
     if m.shuffleIds <> invalid then m.video.mute = m.setting.sound = 0
     if row.key = "color" then replayIfColorChanged(false)
@@ -171,7 +174,7 @@ sub drawOptions()
         row.value.color = color
         if i = m.optionSelected and row.key <> "loop" or i = m.optionSelected and m.shuffleIds <> invalid then row.value.text = "<  " + row.value.text + "  >"
     end for
-    m.optionsHighlight.translation = [0, 170 + m.optionSelected * 96]
+    m.optionsHighlight.translation = [0, 170 + m.optionSelected * 84]
 end sub
 
 function loopName() as String
@@ -188,6 +191,11 @@ end function
 
 sub applyBrightness()
     m.dimmer.opacity = [0, 0.25, 0.5, 0.75][m.setting.bright]
+end sub
+
+' Flip turns the picture upside down for a projector mounted upside down (pi radians around the center).
+sub applyFlip()
+    m.top.findNode("flip").rotation = [0, 3.14159265][m.setting.flip]
 end sub
 
 sub applySize()

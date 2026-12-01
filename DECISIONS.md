@@ -54,3 +54,5 @@
 - **2026-11-30, Joe: picking a loop by hand is instant; only automatic changes fade.** Remote Left/Right, the
   options panel's Loop row, a hand-picked Color and a Home Assistant tap cut to black and show the loop as soon
   as it plays. Auto-rotate, a loop ending and Follow lights keep the 1 s fade out and in (the 11-30 option B).
+- **2026-11-30, Joe: a Flip option** in the options panel turns the whole picture upside down (video and the
+  panel itself) for a projector mounted upside down. Checked on the wall: the digital rain fell upward.
