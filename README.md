@@ -36,7 +36,7 @@ curl -X POST "http://<roku>:8060/input?scene=color&color=000000"             # a
 | `shuffle` | uses the saved `playlist=<id>.<id>`, `names=<name>.<name>`, `tinted=`/`variants=` (color copies) and `key=` any earlier command carried | a random (or the last) loop, repeated until you pick another (auto-rotate moves on on a timer); also the Roku screensaver |
 | `nowplaying` | `art=`, `title=`, `artist=`, `color=` | album art with track info |
 
-Any command can also carry `tinted=<loop>.<loop>` with `variants=<id>.<id>` (six color copies per tinted loop, in the order pink, violet, blue, cyan, red, amber) and `light=RRGGBB`, the room lights' color (`000000` when off). `light=` can come on its own while the app is open; Home Assistant sends it when the office lights change. The ECP query must stay under about 4 KB.
+Any command can also carry `tinted=<loop>.<loop>` with `variants=<id>.<id>` (six color copies per tinted loop, in the order pink, violet, blue, cyan, red, amber) and `light=RRGGBB`, the room lights' color (`000000` when off). `light=` can come on its own while the app is open; Home Assistant sends it when the office lights change. `tint=own|follow|pink|violet|blue|cyan|red|amber` sets the Color option, as the remote would (Home Assistant's dashboard dropdown sends it). The ECP query must stay under about 4 KB.
 
 ECP answers 404 to a raw `:`, `/` or `,` in the query (lists use `.`), and Home Assistant's HTTP client decodes `%3A`/`%2F`, so pass Immich asset ids and the album share key, never URLs.
 

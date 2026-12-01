@@ -10,6 +10,7 @@
 ' Color copies ride along as tinted=<loop>.<loop> and variants=<id>.<id>: six ids per tinted loop, in the
 ' order of m.tints (pink, violet, blue, cyan, red, amber), which keeps the ECP query under its ~4 KB limit; and
 ' light=RRGGBB is the office lights' color (000000 = off); a command may carry only light=.
+' tint=own|follow|pink|violet|blue|cyan|red|amber sets the Color option, as the remote would (HA's dashboard).
 ' The Roku can't tint video, so the Color option plays the copy in that color when one exists.
 ' Lists use . because ECP answers 404 to a raw comma, as it does to : and /.
 ' Unknown or missing scene keeps the current one, so stray launch args are harmless.
@@ -250,6 +251,7 @@ sub onCommand()
     cmd = m.top.command
     if cmd = invalid then return
     if cmd.light <> invalid then setLight(cmd.light)
+    if cmd.tint <> invalid then setTint(cmd.tint)
     if cmd.scene = invalid then return
     rememberPlaylist(cmd)
     scene = LCase(cmd.scene)
@@ -564,6 +566,27 @@ function nearestTint(hex as Dynamic) as String
     end for
     return best
 end function
+
+' Sets the Color option from Home Assistant, saved like a remote change; an unknown name is ignored.
+sub setTint(name as String)
+    choices = ["own", "follow"]
+    for each tint in m.tints
+        choices.Push(tint.name)
+    end for
+    for i = 0 to choices.Count() - 1
+        if LCase(name) = choices[i] then
+            if m.setting.color = i then return
+            m.setting.color = i
+            saved = CreateObject("roRegistrySection", "art-projector")
+            saved.Write("color", i.ToStr())
+            saved.Flush()
+            replayIfColorChanged(false)
+            if m.options.visible then drawOptions()
+            return
+        end if
+    end for
+    print "art-projector: unknown tint "; name
+end sub
 
 sub setLight(hex as String)
     m.light = hex
