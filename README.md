@@ -14,6 +14,8 @@ You need a Roku TV or projector in developer mode, an [Immich](https://immich.ap
 ROKU_HOST=<roku ip> ROKU_DEV_PASSWORD=<dev password> IMMICH_URL=http://<immich>:2283 ./deploy.sh
 ```
 
+Or put those three lines in `.env.local` (gitignored) and run `./deploy.sh`.
+
 `deploy.sh` writes the Immich address into `roku/components/Config.brs` (gitignored), zips `roku/` and installs it.
 
 ## Usage

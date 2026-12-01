@@ -3,3 +3,4 @@ roku/components/Config.brs
 roku/images/*.png
 LOOPS.md
 .mockups/
+.env.local
