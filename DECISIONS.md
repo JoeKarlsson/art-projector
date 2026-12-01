@@ -56,3 +56,6 @@
   as it plays. Auto-rotate, a loop ending and Follow lights keep the 1 s fade out and in (the 11-30 option B).
 - **2026-11-30, Joe: a Flip option** in the options panel turns the whole picture upside down (video and the
   panel itself) for a projector mounted upside down. Checked on the wall: the digital rain fell upward.
+- **2026-12-01, Joe: no Flip option** (reverses the 11-30 Flip). The Roku draws video on its own layer that
+  ignores rotation, so Flip turned only the panel and the black, not the loop ("it's confusing"). An upside-down
+  projector uses the projector's built-in projection setting instead. Not chosen: upside-down copies of every loop.
