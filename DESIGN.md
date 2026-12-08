@@ -61,7 +61,7 @@ The selected row's value is wrapped in arrows, `<  Value  >`, to show Left/Right
 
 ## 4. Layout
 
-Fixed canvas, 1920×1080, origin top left (`MainScene.xml`). No breakpoints: a Roku scales the FHD canvas to the TV or projector's own resolution, so phones and 2560 px screens don't apply.
+Fixed canvas, 1920×1080, origin top left (`MainScene.xml`); see Responsive behavior for other screens.
 
 - **Video:** full canvas, 1920×1080, centered. The Size option scales it to 100, 90, 75, 60 or 50% and re-centers it (`applySize`). The black around a smaller picture is the scene background.
 - **Image scene:** a photo fitted (`scaleToFit`) into a box, default 1400×900 centered; `x= y= w= h=` move it (`showImage`).
@@ -71,11 +71,20 @@ Fixed canvas, 1920×1080, origin top left (`MainScene.xml`). No breakpoints: a R
 
 Stacking order, bottom to top (`MainScene.xml`): background, video, image frame, now playing, dimmer (Brightness), fader (loop changes), options panel. The panel sits above the dimmer and fader, so it stays readable at 25% brightness and during a fade.
 
-## 5. Shapes and depth
+## 5. Responsive behavior
+
+There is no web page or window: the app runs only on a Roku, so breakpoints, phone widths, 2560 px and touch don't apply.
+
+- **Screen size**: the manifest declares only `ui_resolutions=fhd` (`roku/manifest`), so every layout value is in 1920×1080 canvas pixels and the Roku OS scales the whole canvas to the TV or projector's output (down on a 720p device, up on a 4K one). No code reads the display size.
+- **Video fit**: the Video node is given the full 1920×1080 canvas (`MainScene.xml:10`); the Size option shrinks and re-centers it (`applySize`, `MainScene.brs`). The code sets no display mode, so the Roku Video node's default applies (footage keeps its aspect ratio), and anything the picture doesn't cover is the black background.
+- **Images**: the image scene's `Poster` uses `loadDisplayMode="scaleToFit"` in a 1400×900 box, so photos letterbox in black instead of cropping.
+- **Input**: the Roku remote only (arrows, OK, play/pause, Back, the options key; `onKeyEvent` in `MainScene.brs`); no touch or pointer.
+
+## 6. Shapes and depth
 
 No corner radii, borders or shadows anywhere: every element is a plain `Rectangle`, `Poster` or `Label` (`MainScene.xml`). Depth is only the panel's 90% black over the picture.
 
-## 6. Components
+## 7. Components
 
 Input is the Roku remote, so there is no hover. "Focus" is the highlighted row.
 
@@ -108,7 +117,7 @@ The panel opens with Down (or the options key where Roku passes it through), clo
 | No saved playlist | Falls back to the ocean drift | `showShuffle` |
 | Image fails to load | not styled (the frame stays empty on black) | `showImage` |
 
-## 7. Motion
+## 8. Motion
 
 | What | Duration | Easing | Source |
 |---|---|---|---|
@@ -120,7 +129,7 @@ The panel opens with Down (or the options key where Roku passes it through), clo
 
 Nothing else animates. There is no reduced-motion handling; the motion is the content.
 
-## 8. Do's and don'ts
+## 9. Do's and don'ts
 
 From `DECISIONS.md`:
 
@@ -136,13 +145,13 @@ From `DECISIONS.md`:
 
 Patterns the code avoids on purpose: no on-screen logo, clock, title card or progress bar over a loop; Roku's built-in video UI is off (`enableUI="false"`); no gray: the background under video is always forced back to black (`startPendingPlay`).
 
-## 9. Example prompts
+## 10. Example prompts
 
 1. "Add a 'Fade' row to the Art Projector options panel: same as the other setting rows (Roku system font 38 regular, name left at x 60, value right in a 520 px box, 96 px row), choices Off / 1 s / 2 s, saved to the `art-projector` registry section like the other rows; the selected row gets the `#F0F0F0` bar and black text."
 2. "Add a 'dusk' drift palette to `m.palettes` in `MainScene.brs`: five hex colors, the last repeating an earlier one so the loop wraps; keep the darkest color close to `#000000` so the wall doesn't glow at night."
 3. "Add a seventh tint, green, to the Color option: a hex in `tools/tint.sh`'s `hex_of`, a hue entry in `m.tints`, a 'Green' choice in the Color row, and update the `variants=` order in the README (six ids per tinted loop becomes seven)."
 
-## 10. Known gaps
+## 11. Known gaps
 
 - The now-playing scene's title and artist are always white; a light `color=` backdrop makes them unreadable. No contrast check.
 - The Size option scales only video, not the image or now-playing scenes.
