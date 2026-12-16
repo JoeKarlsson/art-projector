@@ -44,9 +44,12 @@
   set it by hand (a fixed color, or the loop's own colors) or have it **follow the lights**. Both are options
   in the app's options panel. The Roku can't tint video live, so each color is a pre-rendered copy and
   changing it restarts the loop through the fade.
-- **2026-12-14, Joe: Home Assistant dims the office lights when the projector powers on** so the projection
-  is easier to see (the Hue Play bars behind the computer and the ceiling fan lights, to 30%, only those
-  already on). The app itself still never sets the lights; this lives in the Home Assistant automation.
+- **2026-12-14, Joe: Home Assistant dims the room lights when the projector powers on** so the projection
+  is easier to see (only lights already on). The app itself still never sets the lights; this lives in the
+  Home Assistant automation.
+- **2026-12-16, Joe: the app runs without Home Assistant.** Loops listed in `loops.txt` are built into the app
+  at deploy time, from any web server the Roku can reach, so a fresh install plays with just the remote.
+  Home Assistant and Immich are optional add-ons; a playlist Home Assistant sends still takes over.
 - **2026-11-30, Joe: keep the color copies** over a live filter. The Roku can't filter video (verified: the
   Video node's blend colors only tint the trick-play bar; an overlay lifts the black), so each color is a
   pre-rendered copy (`tools/tint.sh`, about 250 MB each). Not chosen: an HDMI box with mpv shaders, or
