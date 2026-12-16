@@ -2,6 +2,8 @@
 
 A Roku app that turns a Roku TV or projector into an ambient display: video loops floating on black, slow color drifts, solid photo backdrops and now-playing art, picked by the remote or by Home Assistant.
 
+<img src="docs/ceiling-jellies.gif" width="300" alt="Moon jellies drifting across an office ceiling at night, projected by Art Projector, in pink to match the room's lights">
+
 ## Quick start
 
 You need a Roku TV or projector in developer mode, some video loops on a web server the Roku can reach (a NAS share, [Immich](https://immich.app), or `python3 -m http.server` in a folder of MP4s), and Python 3 on the machine you deploy from. Home Assistant is optional.
