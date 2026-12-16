@@ -1,12 +1,15 @@
 #!/bin/bash
 # Zip roku/ and sideload it to the projector's developer installer.
-# Usage: ./deploy.sh, with ROKU_HOST, ROKU_DEV_PASSWORD and IMMICH_URL in the environment or in .env.local (gitignored)
+# Usage: ./deploy.sh, with ROKU_HOST and ROKU_DEV_PASSWORD in the environment or in .env.local (gitignored).
+# Plus at least one of: IMMICH_URL, for the loops Home Assistant sends from Immich, or loops.txt (gitignored),
+# the loops built into the app ("name url" per line), so it plays with no Home Assistant at all.
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi
-: "${ROKU_HOST:?set ROKU_HOST}" "${ROKU_DEV_PASSWORD:?set ROKU_DEV_PASSWORD}" "${IMMICH_URL:?set IMMICH_URL}"
-# the server address stays out of git: Config.brs is generated here and gitignored
-printf 'function immichUrl() as String\n    return "%s"\nend function\n' "${IMMICH_URL%/}" > roku/components/Config.brs
+: "${ROKU_HOST:?set ROKU_HOST}" "${ROKU_DEV_PASSWORD:?set ROKU_DEV_PASSWORD}"
+# server addresses stay out of git: Config.brs is generated here and gitignored
+config=$(python3 -I tools/config.py "${IMMICH_URL:-}" "${LOOPS_FILE:-loops.txt}")
+printf '%s\n' "$config" > roku/components/Config.brs
 zip_path="$(mktemp -d)/art-projector.zip"
 (cd roku && zip -qr "$zip_path" manifest source components images)
 # Python, not curl: the installer closes the connection after its digest 401, and curl

@@ -1,0 +1,5 @@
+# The loops built into Art Projector, one per line: a name (no spaces) and the video's URL.
+# Copy this to loops.txt (gitignored) and run ./deploy.sh. Any web server the Roku can reach works:
+# a NAS share, Immich, or `python3 -m http.server 8000` in a folder of MP4s on your laptop.
+jellyfish http://192.168.1.20:8000/jellyfish.mp4
+embers http://192.168.1.20:8000/embers.mp4

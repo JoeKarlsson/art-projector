@@ -7,6 +7,7 @@
 '   shuffle    a loop from the saved playlist (random, or the last one picked), repeated until you
 '              pick another (also the Roku screensaver); with auto-rotate on, the next one on a timer
 ' Any command may carry key=, playlist=<id>.<id> and names=<name>.<name>; the app saves them for shuffle.
+' Without a saved playlist (no Home Assistant), shuffle plays the loops built in from loops.txt at deploy.
 ' Color copies ride along as tinted=<loop>.<loop> and variants=<id>.<id>: six ids per tinted loop, in the
 ' order of m.tints (pink, violet, blue, cyan, red, amber), which keeps the ECP query under its ~4 KB limit; and
 ' light=RRGGBB is the office lights' color (000000 = off); a command may carry only light=.
@@ -32,6 +33,7 @@ sub init()
     m.immichBaseUrl = immichUrl() + "/api/assets/"
     m.video.observeField("state", "onVideoState")
     m.shuffleIds = invalid
+    m.shuffleUrls = invalid
     m.optionsTimer = m.top.findNode("optionsTimer")
     m.optionsTimer.observeField("fire", "hideOptions")
     ' a loop that fails to load is retried after 5 s rather than skipped, so one bad start can't cascade
@@ -177,7 +179,7 @@ end sub
 
 function loopName() as String
     if m.shuffleIds = invalid then return "Not playing"
-    names = CreateObject("roRegistrySection", "art-projector").Read("names").Split(".")
+    names = m.shuffleNames
     if m.shuffleIndex >= names.Count() then return "Loop " + (m.shuffleIndex + 1).ToStr()
     words = names[m.shuffleIndex].Split("-")
     name = ""
@@ -402,11 +404,13 @@ end sub
 
 function loadPlaylist() as Boolean
     saved = CreateObject("roRegistrySection", "art-projector")
-    if not saved.Exists("key") or not saved.Exists("playlist") then return false
+    m.variants = {}
+    m.shuffleIndex = -1
+    if not saved.Exists("key") or not saved.Exists("playlist") then return loadBuiltInLoops()
+    m.shuffleUrls = invalid
     m.shuffleKey = saved.Read("key")
     m.shuffleIds = saved.Read("playlist").Split(".")
     m.shuffleNames = saved.Read("names").Split(".")
-    m.variants = {}
     ids = saved.Read("variants").Split(".")
     tinted = saved.Read("tinted").Split(".")
     if ids.Count() = tinted.Count() * m.tints.Count() then
@@ -418,14 +422,28 @@ function loadPlaylist() as Boolean
     else if saved.Exists("variants") then
         print "art-projector: ignoring color copies: "; ids.Count(); " ids for "; tinted.Count(); " loops"
     end if
-    m.shuffleIndex = -1
+    return true
+end function
+
+' The loops deploy.sh built in from loops.txt (any web server's URLs), so the app runs without Home Assistant.
+' A loop's URL is its id here; built-in loops have no color copies.
+function loadBuiltInLoops() as Boolean
+    loops = builtInLoops()
+    if loops.Count() = 0 then return false
+    m.shuffleUrls = []
+    m.shuffleNames = []
+    for each item in loops
+        m.shuffleUrls.Push(item.url)
+        m.shuffleNames.Push(item.name)
+    end for
+    m.shuffleIds = m.shuffleUrls
     return true
 end function
 
 sub showShuffle()
     resetScene()
     if not loadPlaylist() then
-        print "art-projector: no saved playlist yet; Home Assistant sends one with any scene"
+        print "art-projector: no loops yet; add them to loops.txt and redeploy, or send a playlist from Home Assistant"
         showDrift({ palette: "ocean" })
         return
     end if
@@ -455,7 +473,12 @@ sub playLoopAt(index as Integer, fade = true as Boolean)
     saved.Flush()
     m.playingId = loopAssetId(index)
     print "art-projector: playing "; m.shuffleNames[index]; " color="; chosenColor(); " light="; m.light; " id="; m.playingId
-    playUrl(m.immichBaseUrl + m.playingId + "/video/playback?key=" + m.shuffleKey, true, m.setting.sound = 0, fade)
+    if m.shuffleUrls <> invalid then
+        url = m.playingId
+    else
+        url = m.immichBaseUrl + m.playingId + "/video/playback?key=" + m.shuffleKey
+    end if
+    playUrl(url, true, m.setting.sound = 0, fade)
     restartRotation()
 end sub
 
