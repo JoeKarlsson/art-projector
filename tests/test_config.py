@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
-import config  # noqa: E402
+import config  # noqa: E402  # tools/ joins sys.path on the line above
 
 
 class ReadLoopsTest(unittest.TestCase):
